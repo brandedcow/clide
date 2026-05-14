@@ -1,25 +1,37 @@
-import {Text} from 'ink';
+import {useState} from 'react';
+import {Box, Text} from 'ink';
+import TextInput from 'ink-text-input';
 
-type Props = {
-	readonly name?: string;
+const ChatApp = () => {
+	const [messages, setMessages] = useState<string[]>(['Welcome o the chat!']);
+	const [userInput, setUserInput] = useState('');
+
+	const handleSubmit = (value: string) => {
+		if (value.trim()) {
+			setMessages(prev => [...prev, value]);
+			setUserInput('')
+		}
+	};
+
+	return (
+		<Box flexDirection="column" padding={1}>
+			<Box flexDirection="column">
+				{messages.map((msg, idx) => (
+					<Text key={idx}>
+						<Text color="gray">{new Date().toLocaleTimeString()}</Text> {msg}
+					</Text>
+				))}
+			</Box>
+			<Box>
+				<Text>{'>'}</Text>
+				<TextInput
+					value={userInput}
+					onChange={setUserInput}
+					onSubmit={handleSubmit}
+				/>
+			</Box>
+		</Box>
+	);
 };
 
-export default function App({name = 'Stranger'}: Props) {
-	return (
-		<>
-			<Text>
-				Hello, <Text color="green">{name}</Text>
-			</Text>
-			<Text color="green">I am green</Text>
-			<Text color="black" backgroundColor="white">
-				I am black on white
-			</Text>
-			<Text color="#ffffff">I am white</Text>
-			<Text bold>I am bold</Text>
-			<Text italic>I am italic</Text>
-			<Text underline>I am underline</Text>
-			<Text strikethrough>I am strikethrough</Text>
-			<Text inverse>I am inversed</Text>
-		</>
-	);
-}
+export default ChatApp;
