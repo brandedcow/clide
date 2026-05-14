@@ -2,7 +2,13 @@
 	"extends": "@sindresorhus/tsconfig",
 	"compilerOptions": {
 		"outDir": "dist",
+		"rootDir": "source",
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"target": "ES2022",
 		"jsx": "react-jsx"
 	},
-	"include": ["source"]
+	"include": [
+		"source"
+	]
 }
