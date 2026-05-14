@@ -8,7 +8,5 @@
 		"target": "ES2022",
 		"jsx": "react-jsx"
 	},
-	"include": [
-		"source"
-	]
+	"include": ["source"]
 }
