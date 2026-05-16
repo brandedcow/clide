@@ -1,0 +1,1 @@
+openai: https://github.com/openai/openai-node#readme

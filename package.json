@@ -10,7 +10,7 @@
 	"scripts": {
 		"build": "tsc",
 		"watch": "tsc --watch",
-		"dev": "concurrently \"npm run watch\" \"nodemon dist/cli.js\"",
+		"dev": "nodemon --watch dist/cli.js",
 		"test": "prettier --check . && xo && ava"
 	},
 	"files": [
@@ -21,6 +21,7 @@
 		"ink": "^5.2.1",
 		"ink-text-input": "^6.0.0",
 		"meow": "^14.1.0",
+		"openai": "^6.37.0",
 		"react": "^18.3.1"
 	},
 	"devDependencies": {
@@ -45,12 +46,8 @@
 		"xo": "^2.0.2"
 	},
 	"ava": {
-		"extensions": {
-			"ts": "module",
-			"tsx": "module"
-		},
-		"nodeArguments": [
-			"--loader=ts-node/esm"
+		"files": [
+			"test/**/*.js"
 		]
 	},
 	"xo": {
