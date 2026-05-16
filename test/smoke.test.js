@@ -1,6 +1,5 @@
-import test from "ava";
+import { expect, test } from "vitest";
 
-test("smoke", (t) => {
-	t.plan(1);
-	t.pass();
+test("smoke", () => {
+	expect(true).toBe(true);
 });
