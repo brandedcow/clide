@@ -1,13 +1,13 @@
-import OpenAI from 'openai';
+import OpenAI from "openai";
 
 const client = new OpenAI({
-	apiKey: 'ollama',
+	apiKey: "ollama",
 	// eslint-disable-next-line @typescript-eslint/naming-convention -- OpenAI SDK option name
-	baseURL: 'http://localhost:11434/v1',
+	baseURL: "http://localhost:11434/v1",
 });
 
 // const defaultModel = 'qwen3.6:27b-coding-nvfp4';
-const defaultModel = 'gpt-oss:latest';
+const defaultModel = "gpt-oss:latest";
 
 export type StreamChatOptions = {
 	/** Called for each token chunk of the assistant reply. */
@@ -28,7 +28,7 @@ export async function streamChatResponse(
 		input,
 	});
 
-	runner.on('response.output_text.delta', event => {
+	runner.on("response.output_text.delta", (event) => {
 		options.onDelta(event.delta);
 	});
 
