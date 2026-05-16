@@ -1,8 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {useRef, useState} from 'react';
 import {Box, Text} from 'ink';
+import Divider from './components/Divider.js';
 import TextInput from 'ink-text-input';
 import {streamChatResponse} from './services/openai.js';
+import ChatHistory from './components/Chat/ChatHistory.js';
 
 type ChatMessage = {
 	id: string;
@@ -71,26 +73,11 @@ export default function ChatApp() {
 
 	return (
 		<Box flexDirection="column" padding={1}>
-			<Box flexDirection="column">
-				{messages.map(message => (
-					<Text key={message.id}>
-						<Text color="gray">{new Date().toLocaleTimeString()}</Text>{' '}
-						<Text color={message.role === 'user' ? 'green' : 'white'}>
-							{message.role === 'user' ? 'You' : 'Assistant'}:
-						</Text>{' '}
-						{message.content}
-					</Text>
-				))}
-				{streaming !== undefined && (
-					<Text key="streaming">
-						<Text color="gray">{new Date().toLocaleTimeString()}</Text>{' '}
-						<Text color="cyan">Assistant:</Text> {streaming || '…'}
-					</Text>
-				)}
-			</Box>
-			<Box></Box>
+			<ChatHistory messages={messages} streaming={streaming} />
+
+			<Divider />
 			<Box>
-				<Text>{'> '}</Text>
+				<Text dimColor>❯ </Text>
 				<TextInput
 					placeholder={isLoading ? 'Waiting for reply…' : ''}
 					value={userInput}
@@ -100,6 +87,7 @@ export default function ChatApp() {
 					}}
 				/>
 			</Box>
+			<Divider />
 		</Box>
 	);
 }
