@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "uvicorn main:app --reload --port 8000",
-    "start": "uvicorn main:app --port 8000",
+    "dev": "venv/bin/uvicorn main:app --reload --port 8000",
+    "start": "venv/bin/uvicorn main:app --port 8000",
     "lint": "echo 'No linting configured for backend'",
-    "test": "echo 'No tests configured for backend'",
+    "test": "venv/bin/python -m pytest tests/ -v",
     "build": "echo 'No build required for backend'"
   }
 }
