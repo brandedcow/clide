@@ -42,3 +42,17 @@ class BenchmarkResponse(BaseModel):
     conversation: list[QuestionAnswer]
     evaluation: Evaluation
     huggingface: HuggingFaceData | None
+
+
+class OllamaModelInfo(BaseModel):
+    digest: str
+    family: str | None
+    parameter_size: str | None
+    quantization_level: str | None
+    context_length: int | None
+    size_bytes: int | None
+
+
+class ModelInfo(BaseModel):
+    ollama: OllamaModelInfo
+    huggingface: HuggingFaceData | None
