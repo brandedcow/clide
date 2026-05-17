@@ -16,14 +16,14 @@ import sys
 
 sys.path.insert(0, __file__.rsplit("/scripts/", 1)[0])
 
-from questions import QUESTIONS, QUESTION_SET_VERSION
-from services.cache import load_profile, save_profile
-from services.huggingface import fetch_hf_data
-from services.ollama_info import fetch_ollama_info
-from services.output import render_json, render_markdown, render_text
-from services.profiler import run_profile
-from services.summarizer import generate_summary
-from models import ModelInfo, Profile, ProfileMetadata
+from profile.questions import QUESTIONS, QUESTION_SET_VERSION
+from profile.services.cache import load_profile, save_profile
+from profile.services.huggingface import fetch_hf_data
+from profile.services.ollama_info import fetch_ollama_info
+from profile.services.output import render_json, render_markdown, render_text
+from profile.services.profiler import run_profile
+from profile.services.summarizer import generate_summary
+from profile.models import ModelInfo, Profile, ProfileMetadata
 from utils.ollama_picker import pick_model
 
 

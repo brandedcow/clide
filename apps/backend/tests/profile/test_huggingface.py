@@ -1,8 +1,8 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from services.huggingface import fetch_hf_data, _fetch_model_card, _fetch_leaderboard_scores
-from models import HuggingFaceData, ModelCard
+from profile.services.huggingface import fetch_hf_data, _fetch_model_card, _fetch_leaderboard_scores
+from profile.models import HuggingFaceData, ModelCard
 
 SAMPLE_HF_API_RESPONSE = {
     "modelId": "google/gemma-2-27b",
@@ -21,7 +21,7 @@ async def test_fetch_model_card_returns_model_card():
     mock_response.status_code = 200
     mock_response.json.return_value = SAMPLE_HF_API_RESPONSE
 
-    with patch("services.huggingface.httpx.AsyncClient") as mock_cls:
+    with patch("profile.services.huggingface.httpx.AsyncClient") as mock_cls:
         mock_client = AsyncMock()
         mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_cls.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -40,7 +40,7 @@ async def test_fetch_model_card_returns_none_on_404():
     mock_response = MagicMock()
     mock_response.status_code = 404
 
-    with patch("services.huggingface.httpx.AsyncClient") as mock_cls:
+    with patch("profile.services.huggingface.httpx.AsyncClient") as mock_cls:
         mock_client = AsyncMock()
         mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_cls.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -52,7 +52,7 @@ async def test_fetch_model_card_returns_none_on_404():
 
 
 def test_fetch_leaderboard_scores_returns_none_when_no_files():
-    with patch("services.huggingface.HfApi") as mock_api_cls:
+    with patch("profile.services.huggingface.HfApi") as mock_api_cls:
         mock_api = MagicMock()
         mock_api_cls.return_value = mock_api
         mock_api.list_repo_files.return_value = iter([])
@@ -63,7 +63,7 @@ def test_fetch_leaderboard_scores_returns_none_when_no_files():
 
 
 def test_fetch_leaderboard_scores_returns_none_when_no_json_files():
-    with patch("services.huggingface.HfApi") as mock_api_cls:
+    with patch("profile.services.huggingface.HfApi") as mock_api_cls:
         mock_api = MagicMock()
         mock_api_cls.return_value = mock_api
         mock_api.list_repo_files.return_value = iter(["google/gemma-2-27b/README.md"])
@@ -75,8 +75,8 @@ def test_fetch_leaderboard_scores_returns_none_when_no_json_files():
 
 @pytest.mark.asyncio
 async def test_fetch_hf_data_returns_none_when_both_fail():
-    with patch("services.huggingface._fetch_model_card", new_callable=AsyncMock, return_value=None), \
-         patch("services.huggingface._fetch_leaderboard_scores", return_value=None):
+    with patch("profile.services.huggingface._fetch_model_card", new_callable=AsyncMock, return_value=None), \
+         patch("profile.services.huggingface._fetch_leaderboard_scores", return_value=None):
         result = await fetch_hf_data("unknown/model")
 
     assert result is None
@@ -87,8 +87,8 @@ async def test_fetch_hf_data_returns_data_when_model_card_found():
     sample_card = ModelCard(
         description="Test", tags=[], pipeline_tag=None, context_length=8192
     )
-    with patch("services.huggingface._fetch_model_card", new_callable=AsyncMock, return_value=sample_card), \
-         patch("services.huggingface._fetch_leaderboard_scores", return_value=None):
+    with patch("profile.services.huggingface._fetch_model_card", new_callable=AsyncMock, return_value=sample_card), \
+         patch("profile.services.huggingface._fetch_leaderboard_scores", return_value=None):
         result = await fetch_hf_data("google/gemma-2-27b")
 
     assert isinstance(result, HuggingFaceData)
