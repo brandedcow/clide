@@ -10,28 +10,28 @@ class QuestionAnswer(BaseModel):
 
 class OllamaModelInfo(BaseModel):
     digest: str
-    family: str | None
-    parameter_size: str | None
-    quantization_level: str | None
-    context_length: int | None
-    size_bytes: int | None
+    family: str | None = None
+    parameter_size: str | None = None
+    quantization_level: str | None = None
+    context_length: int | None = None
+    size_bytes: int | None = None
 
 
 class ModelCard(BaseModel):
     description: str
     tags: list[str]
-    pipeline_tag: str | None
-    context_length: int | None
+    pipeline_tag: str | None = None
+    context_length: int | None = None
 
 
 class HuggingFaceData(BaseModel):
-    model_card: ModelCard | None
-    leaderboard: dict[str, float] | None
+    model_card: ModelCard | None = None
+    leaderboard: dict[str, float] | None = None
 
 
 class ModelInfo(BaseModel):
     ollama: OllamaModelInfo
-    huggingface: HuggingFaceData | None
+    huggingface: HuggingFaceData | None = None
 
 
 class ProfileMetadata(BaseModel):
