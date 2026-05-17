@@ -121,7 +121,11 @@ async def get_profile_status(model: str) -> dict:
             "label": job.label,
         }
 
-    return {"status": job.status, "progress": progress}
+    return {
+        "status": job.status,
+        "progress": progress,
+        "error": job.error if job.status == "error" else None,
+    }
 
 
 @router.get("/{model:path}")

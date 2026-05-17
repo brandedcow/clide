@@ -13,9 +13,9 @@ from profile.models import (
     QuestionAnswer,
 )
 
-test_app = FastAPI()
-test_app.include_router(router)
-client = TestClient(test_app)
+_app = FastAPI()
+_app.include_router(router)
+client = TestClient(_app)
 
 
 def _make_ollama_info(digest: str = "sha256:abc") -> OllamaModelInfo:
@@ -89,6 +89,7 @@ def test_post_returns_202_when_already_running():
         response = client.post("/profiles/llama3:8b")
 
     assert response.status_code == 202
+    assert response.json()["status"] == "already_running"
 
 
 # --- GET /profiles/{model}/status ---
@@ -140,6 +141,7 @@ def test_status_returns_error_with_no_progress():
     data = response.json()
     assert data["status"] == "error"
     assert data["progress"] is None
+    assert data["error"] == "Could not connect"
 
 
 # --- GET /profiles/{model} ---
