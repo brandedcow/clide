@@ -62,19 +62,30 @@ async def test_run_profile_multi_turn_captures_all_responses():
 
 
 @pytest.mark.asyncio
-async def test_run_profile_calls_on_progress_for_each_question():
-    progress_calls = []
+async def test_run_profile_calls_on_progress_before_each_llm_call():
+    call_order = []
 
     def on_progress(current, total, label):
-        progress_calls.append((current, total, label))
+        call_order.append(("progress", current, label))
+
+    mock_response = MagicMock()
+    mock_response.choices[0].message.content = "Test answer"
+    mock_client = AsyncMock()
+
+    async def tracked_create(*args, **kwargs):
+        call_order.append(("llm_call",))
+        return mock_response
+
+    mock_client.chat.completions.create.side_effect = tracked_create
 
     with patch("profile.services.profiler.AsyncOpenAI") as mock_cls:
-        mock_cls.return_value = _make_mock_client()
+        mock_cls.return_value = mock_client
         await run_profile("test-model", SINGLE_TURN_QUESTIONS, on_progress=on_progress)
 
-    assert len(progress_calls) == 2
-    assert progress_calls[0] == (1, 2, "Intro")
-    assert progress_calls[1] == (2, 2, "Design")
+    assert call_order[0] == ("progress", 1, "Intro")
+    assert call_order[1] == ("llm_call",)
+    assert call_order[2] == ("progress", 2, "Design")
+    assert call_order[3] == ("llm_call",)
 
 
 @pytest.mark.asyncio

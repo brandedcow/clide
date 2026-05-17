@@ -98,7 +98,11 @@ async def main() -> None:
     model_info = ModelInfo(ollama=ollama_info, huggingface=hf_data)
 
     print(f"Profiling {model}...", file=sys.stderr)
-    qa_list = await run_profile(model, QUESTIONS)
+
+    def _print_progress(current: int, total: int, label: str) -> None:
+        print(f"  [{current}/{total}] {label}...", file=sys.stderr)
+
+    qa_list = await run_profile(model, QUESTIONS, on_progress=_print_progress)
 
     summarizer_model = args.summarizer or model
     summary = await generate_summary(qa_list, summarizer_model)
