@@ -10,6 +10,8 @@ class BenchmarkRequest(BaseModel):
 class QuestionAnswer(BaseModel):
     question: str
     answer: str
+    turns: list[str] | None = None
+    responses: list[str] | None = None
 
 
 class PerQuestionEvaluation(BaseModel):
@@ -56,3 +58,17 @@ class OllamaModelInfo(BaseModel):
 class ModelInfo(BaseModel):
     ollama: OllamaModelInfo
     huggingface: HuggingFaceData | None
+
+
+class ProfileMetadata(BaseModel):
+    model: str
+    digest: str
+    question_set_version: str
+    generated_at: str  # ISO 8601
+
+
+class Profile(BaseModel):
+    summary: str
+    model_info: ModelInfo
+    qa: list[QuestionAnswer]
+    metadata: ProfileMetadata

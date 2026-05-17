@@ -7,25 +7,54 @@ Usage:
 """
 import asyncio
 import datetime
-import json
 import sys
-import urllib.request
-import urllib.error
 
 sys.path.insert(0, __file__.rsplit("/tests/", 1)[0])
 
 from services.runner import run_interview
+from utils.ollama_picker import pick_model
 
-OLLAMA_BASE_URL = "http://localhost:11434"
 WIDTH = 64
 
 
-def fetch_ollama_models() -> list[str] | None:
-    """Query Ollama /api/tags. Returns list of model name strings, or None on failure."""
+def print_conversation(results: list, model: str) -> None:
+    """Print interview results in structured plain text."""
+    n = len(results)
+    date = datetime.date.today().isoformat()
+
+    # Header box
+    print()
+    print("╔" + "═" * (WIDTH - 2) + "╗")
+    print("║" + f"  INTERVIEW: {model}".ljust(WIDTH - 2) + "║")
+    print("║" + f"  {n} questions · {date}".ljust(WIDTH - 2) + "║")
+    print("╚" + "═" * (WIDTH - 2) + "╝")
+
+    # Questions and answers
+    for i, qa in enumerate(results, 1):
+        label = f"── Q{i} "
+        divider = label + "─" * (WIDTH - len(label))
+        print(f"\n{divider}")
+        print(qa.question)
+        print()
+        for line in qa.answer.splitlines():
+            print(f"  {line}")
+
+    # Footer
+    print()
+    print("═" * WIDTH)
+    print(f"  {n}/{n} questions answered  ·  model: {model}")
+    print("═" * WIDTH)
+
+
+async def main() -> None:
+    model = sys.argv[1] if len(sys.argv) > 1 else pick_model()
+    print(f"\nRunning interview against: {model}")
     try:
-        url = f"{OLLAMA_BASE_URL}/api/tags"
-        with urllib.request.urlopen(url, timeout=3) as resp:
-            data = json.loads(resp.read())
-            return [m["name"] for m in data.get("models", [])]
-    except Exception:
-        return None
+        results = await run_interview(model)
+    except Exception as e:
+        print(f"\nError: {e}")
+        sys.exit(1)
+    print_conversation(results, model)
+
+
+asyncio.run(main())
