@@ -6,7 +6,7 @@ Usage:
   venv/bin/python scripts/model_profile.py <model>                 # skip picker
   venv/bin/python scripts/model_profile.py <model> --format json
   venv/bin/python scripts/model_profile.py <model> --refresh
-  venv/bin/python scripts/model_profile.py <model> --summarizer gemma4:26b
+  venv/bin/python scripts/model_profile.py <model> --observer gemma4:26b
   venv/bin/python scripts/model_profile.py <model> --hf-model-id meta-llama/Llama-3-8B
 """
 import argparse
@@ -16,13 +16,14 @@ import sys
 
 sys.path.insert(0, __file__.rsplit("/scripts/", 1)[0])
 
+from config import OBSERVER_MODEL
 from profile.questions import QUESTIONS, QUESTION_SET_VERSION
 from profile.services.cache import load_profile, save_profile
 from profile.services.huggingface import fetch_hf_data
 from profile.services.ollama_info import fetch_ollama_info
 from profile.services.output import render_json, render_markdown, render_text
 from profile.services.profiler import run_profile
-from profile.services.summarizer import generate_summary
+from profile.services.observer import generate_observations, generate_headline
 from profile.models import ModelInfo, Profile, ProfileMetadata
 from utils.ollama_picker import pick_model
 
@@ -49,10 +50,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Force regeneration, ignoring cached profile.",
     )
     parser.add_argument(
-        "--summarizer",
+        "--observer",
         default=None,
         metavar="MODEL",
-        help="Model to use for summary generation (default: same as profiled model).",
+        help="Model to use for observation generation (default: $OBSERVER_MODEL env var).",
     )
     parser.add_argument(
         "--hf-model-id",
@@ -104,11 +105,22 @@ async def main() -> None:
 
     qa_list = await run_profile(model, QUESTIONS, on_progress=_print_progress)
 
-    summarizer_model = args.summarizer or model
-    summary = await generate_summary(qa_list, summarizer_model)
+    observer_model = args.observer or OBSERVER_MODEL
+    if not observer_model:
+        print(
+            "Error: no observer model set. "
+            "Pass --observer <model> or set the OBSERVER_MODEL environment variable.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print("  Generating observations...", file=sys.stderr)
+    observations = await generate_observations(qa_list, QUESTIONS, observer_model)
+    print("  Generating headline...", file=sys.stderr)
+    headline = await generate_headline(observations, observer_model)
 
     profile = Profile(
-        summary=summary,
+        headline=headline,
+        observations=observations,
         model_info=model_info,
         qa=qa_list,
         metadata=ProfileMetadata(

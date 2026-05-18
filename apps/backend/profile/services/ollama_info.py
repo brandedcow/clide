@@ -1,8 +1,7 @@
 import httpx
 
+from config import OLLAMA_BASE_URL
 from profile.models import OllamaModelInfo
-
-OLLAMA_BASE_URL = "http://localhost:11434"
 
 
 async def fetch_ollama_info(model_name: str) -> OllamaModelInfo | None:

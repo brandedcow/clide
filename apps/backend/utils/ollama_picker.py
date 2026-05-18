@@ -2,7 +2,7 @@ import json
 import urllib.request
 import urllib.error
 
-OLLAMA_BASE_URL = "http://localhost:11434"
+from config import OLLAMA_BASE_URL
 
 
 def fetch_ollama_models() -> list[str] | None:

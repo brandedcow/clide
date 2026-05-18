@@ -1,0 +1,19 @@
+"""Top-level backend configuration.
+
+All values are read from environment variables so deployments can override
+them without touching code.
+"""
+import os
+
+# Base Ollama URL (no path). Used for /api/tags, /api/show, etc.
+OLLAMA_BASE_URL: str = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+
+# OpenAI-compatible Ollama endpoint. Used by AsyncOpenAI clients.
+OLLAMA_API_BASE_URL: str = f"{OLLAMA_BASE_URL}/v1"
+
+# Model used to generate observations and the headline.
+# Must be set via environment variable; no hardcoded default.
+OBSERVER_MODEL: str | None = os.environ.get("OBSERVER_MODEL")
+
+# Request timeout (seconds) for all Ollama calls.
+TIMEOUT: float = float(os.environ.get("OLLAMA_TIMEOUT", "60"))
