@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 
-from profile.router import router as profile_router
+from api.models.router import router as models_router
 
 app = FastAPI(title="Clide Backend")
 
-app.include_router(profile_router)
+app.include_router(models_router)
 
 
 @app.get("/")

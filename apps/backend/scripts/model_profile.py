@@ -17,14 +17,14 @@ import sys
 sys.path.insert(0, __file__.rsplit("/scripts/", 1)[0])
 
 from config import OBSERVER_MODEL
-from profile.questions import QUESTIONS, QUESTION_SET_VERSION
-from profile.services.cache import load_profile, save_profile
-from profile.services.huggingface import fetch_hf_data
-from profile.services.ollama_info import fetch_ollama_info
-from profile.services.output import render_json, render_markdown, render_text
-from profile.services.profiler import run_profile
-from profile.services.observer import generate_observations, generate_headline
-from profile.models import ModelInfo, Profile, ProfileMetadata
+from core.models.profile.questions import QUESTIONS, QUESTION_SET_VERSION
+from core.models.profile.services.cache import load_profile, save_profile
+from core.models.integrations.huggingface import fetch_hf_data
+from core.models.integrations.ollama import fetch_ollama_info
+from core.models.profile.services.output import render_json, render_markdown, render_text
+from core.models.profile.services.profiler import run_profile
+from core.models.profile.services.observer import generate_observations, generate_headline
+from core.models.profile.schemas import ModelInfo, Profile, ProfileMetadata
 from utils.ollama_picker import pick_model
 
 
