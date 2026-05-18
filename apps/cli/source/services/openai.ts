@@ -6,8 +6,8 @@ const client = new OpenAI({
 	baseURL: "http://localhost:11434/v1",
 });
 
-// const defaultModel = 'qwen3.6:27b-coding-nvfp4';
-const defaultModel = "gpt-oss:latest";
+const defaultModel = "qwen3.6:27b-coding-nvfp4";
+// const defaultModel = "gpt-oss:latest";
 
 export type StreamChatOptions = {
 	/** Called for each token chunk of the assistant reply. */
