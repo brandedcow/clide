@@ -7,11 +7,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from config import OBSERVER_MODEL
-from core.models.profile.schemas import ModelInfo, OllamaModelInfo, Profile, ProfileMetadata
+from core.models.integrations.ollama import OllamaModelInfo, fetch_ollama_info
+from core.models.integrations.huggingface import fetch_hf_data
+from core.models.profile.schemas import ModelInfo, Profile, ProfileMetadata
 from core.models.profile.questions import QUESTIONS, QUESTION_SET_VERSION
 from core.models.profile.services.cache import get_profile, load_profile, save_profile
-from core.models.integrations.huggingface import fetch_hf_data
-from core.models.integrations.ollama import fetch_ollama_info
 from core.models.profile.services.profiler import run_profile
 from core.models.profile.services.observer import generate_observations, generate_headline
 

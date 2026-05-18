@@ -1,7 +1,17 @@
 import httpx
+from pydantic import BaseModel
 
 from config import OLLAMA_BASE_URL
-from core.models.profile.schemas import OllamaModelInfo
+
+
+class OllamaModelInfo(BaseModel):
+    name: str
+    digest: str
+    family: str | None = None
+    parameter_size: str | None = None
+    quantization_level: str | None = None
+    context_length: int | None = None
+    size_bytes: int | None = None
 
 
 async def fetch_ollama_info(model_name: str) -> OllamaModelInfo | None:

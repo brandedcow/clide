@@ -2,7 +2,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core.models.profile.services.cache import get_profile, load_profile, save_profile
-from core.models.profile.schemas import Observation, Profile, OllamaModelInfo, ModelInfo, ProfileMetadata, QuestionAnswer
+from core.models.integrations.ollama import OllamaModelInfo
+from core.models.profile.schemas import Observation, Profile, ModelInfo, ProfileMetadata, QuestionAnswer
 
 
 def _make_profile(model: str = "llama3:8b", digest: str = "sha256:abc") -> Profile:

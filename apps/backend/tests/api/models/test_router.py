@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 
 import api.models.router as router_module
 from api.models.router import router
+from core.models.integrations.ollama import OllamaModelInfo
 from core.models.profile.schemas import (
     Observation,
-    OllamaModelInfo,
     ModelInfo,
     Profile,
     ProfileMetadata,

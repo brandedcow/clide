@@ -2,8 +2,19 @@ import json
 
 import httpx
 from huggingface_hub import HfApi, hf_hub_download
+from pydantic import BaseModel
 
-from core.models.profile.schemas import HuggingFaceData, ModelCard
+
+class ModelCard(BaseModel):
+    description: str
+    tags: list[str]
+    pipeline_tag: str | None = None
+    context_length: int | None = None
+
+
+class HuggingFaceData(BaseModel):
+    model_card: ModelCard | None = None
+    leaderboard: dict[str, float] | None = None
 
 HF_API_BASE = "https://huggingface.co/api"
 

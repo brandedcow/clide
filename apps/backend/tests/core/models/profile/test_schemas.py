@@ -1,9 +1,8 @@
+from core.models.integrations.ollama import OllamaModelInfo
+from core.models.integrations.huggingface import HuggingFaceData, ModelCard
 from core.models.profile.schemas import (
     Observation,
     QuestionAnswer,
-    OllamaModelInfo,
-    ModelCard,
-    HuggingFaceData,
     ModelInfo,
     ProfileMetadata,
     Profile,

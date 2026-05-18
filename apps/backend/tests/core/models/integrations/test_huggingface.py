@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from core.models.integrations.huggingface import fetch_hf_data, _fetch_model_card, _fetch_leaderboard_scores
-from core.models.profile.schemas import HuggingFaceData, ModelCard
+from core.models.integrations.huggingface import HuggingFaceData, ModelCard
 
 SAMPLE_HF_API_RESPONSE = {
     "modelId": "google/gemma-2-27b",
