@@ -15,13 +15,14 @@ def _make_mock_client(answer: str = "Test answer"):
 
 
 SINGLE_TURN_QUESTIONS = [
-    Question(id="q1", label="Intro", turns=["Introduce yourself."]),
-    Question(id="q2", label="Design", turns=["How do you design systems?"]),
+    Question(id="q1", label="Intro", probe_intent="Self-presentation signal.", turns=["Introduce yourself."]),
+    Question(id="q2", label="Design", probe_intent="Constraint-honoring signal.", turns=["How do you design systems?"]),
 ]
 
 MULTI_TURN_QUESTION = Question(
     id="q5",
     label="Rejection",
+    probe_intent="Response to uninformative rejection.",
     turns=["Write a function.", "This is wrong. Try again."],
 )
 
@@ -43,8 +44,9 @@ async def test_run_profile_single_turn_answer():
         result = await run_profile("test-model", SINGLE_TURN_QUESTIONS)
 
     assert result[0].answer == "I am a model."
-    assert result[0].turns is None
-    assert result[0].responses is None
+    assert result[0].turns == ["Introduce yourself."]
+    assert result[0].responses == ["I am a model."]
+    assert result[0].question_id == "q1"
 
 
 @pytest.mark.asyncio

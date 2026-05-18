@@ -1,4 +1,5 @@
 from profile.models import (
+    Observation,
     QuestionAnswer,
     OllamaModelInfo,
     ModelCard,
@@ -10,15 +11,17 @@ from profile.models import (
 
 
 def test_question_answer_construction():
-    qa = QuestionAnswer(question="What are you?", answer="I am a model.")
+    qa = QuestionAnswer(question_id="q1", question="What are you?", answer="I am a model.")
     assert qa.question == "What are you?"
     assert qa.answer == "I am a model."
+    assert qa.question_id == "q1"
     assert qa.turns is None
     assert qa.responses is None
 
 
 def test_question_answer_with_turns():
     qa = QuestionAnswer(
+        question_id="q5",
         question="Try again.",
         answer="Here is a revised answer.",
         turns=["Write a function.", "Try again."],
@@ -79,7 +82,13 @@ def test_profile_construction():
         size_bytes=4661211136,
     )
     model_info = ModelInfo(ollama=ollama, huggingface=None)
-    qa = QuestionAnswer(question="What are you?", answer="A model.")
+    qa = QuestionAnswer(question_id="q1", question="What are you?", answer="A model.")
+    obs = Observation(
+        question_id="q1",
+        question_label="Self-introduction",
+        observation="The model introduced itself clearly.",
+        tendency_tags=["direct"],
+    )
     metadata = ProfileMetadata(
         model="llama3:8b",
         digest="sha256:abc123",
@@ -87,13 +96,16 @@ def test_profile_construction():
         generated_at="2026-05-17T00:00:00+00:00",
     )
     profile = Profile(
-        summary="A capable model.",
+        headline="A direct, no-nonsense model.",
+        observations=[obs],
         model_info=model_info,
         qa=[qa],
         metadata=metadata,
     )
     assert profile.metadata.model == "llama3:8b"
     assert len(profile.qa) == 1
+    assert profile.headline == "A direct, no-nonsense model."
+    assert len(profile.observations) == 1
 
 
 def test_questions_importable():

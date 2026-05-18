@@ -1,7 +1,15 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class Observation(BaseModel):
+    question_id: str
+    question_label: str
+    observation: str
+    tendency_tags: list[str] = Field(default_factory=list)
 
 
 class QuestionAnswer(BaseModel):
+    question_id: str
     question: str
     answer: str
     turns: list[str] | None = None
@@ -42,7 +50,8 @@ class ProfileMetadata(BaseModel):
 
 
 class Profile(BaseModel):
-    summary: str
+    headline: str
+    observations: list[Observation]
     model_info: ModelInfo
     qa: list[QuestionAnswer]
     metadata: ProfileMetadata

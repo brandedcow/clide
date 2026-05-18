@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 import profile.router as router_module
 from profile.router import router
 from profile.models import (
+    Observation,
     OllamaModelInfo,
     ModelInfo,
     Profile,
@@ -31,9 +32,17 @@ def _make_ollama_info(digest: str = "sha256:abc") -> OllamaModelInfo:
 
 def _make_profile(model: str = "llama3:8b", digest: str = "sha256:abc") -> Profile:
     return Profile(
-        summary="A capable model.",
+        headline="A capable model.",
+        observations=[
+            Observation(
+                question_id="q1",
+                question_label="Self-introduction",
+                observation="The model introduced itself clearly.",
+                tendency_tags=["direct"],
+            )
+        ],
         model_info=ModelInfo(ollama=_make_ollama_info(digest), huggingface=None),
-        qa=[QuestionAnswer(question="What are you?", answer="A model.")],
+        qa=[QuestionAnswer(question_id="q1", question="What are you?", answer="A model.")],
         metadata=ProfileMetadata(
             model=model,
             digest=digest,

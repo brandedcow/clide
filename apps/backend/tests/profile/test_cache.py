@@ -3,12 +3,20 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from profile.services.cache import get_profile, load_profile, save_profile
-from profile.models import Profile, OllamaModelInfo, ModelInfo, ProfileMetadata, QuestionAnswer
+from profile.models import Observation, Profile, OllamaModelInfo, ModelInfo, ProfileMetadata, QuestionAnswer
 
 
 def _make_profile(model: str = "llama3:8b", digest: str = "sha256:abc") -> Profile:
     return Profile(
-        summary="A capable model.",
+        headline="A capable model.",
+        observations=[
+            Observation(
+                question_id="q1",
+                question_label="Self-introduction",
+                observation="The model introduced itself clearly.",
+                tendency_tags=["direct"],
+            )
+        ],
         model_info=ModelInfo(
             ollama=OllamaModelInfo(
                 digest=digest,
@@ -20,7 +28,7 @@ def _make_profile(model: str = "llama3:8b", digest: str = "sha256:abc") -> Profi
             ),
             huggingface=None,
         ),
-        qa=[QuestionAnswer(question="What are you?", answer="A model.")],
+        qa=[QuestionAnswer(question_id="q1", question="What are you?", answer="A model.")],
         metadata=ProfileMetadata(
             model=model,
             digest=digest,

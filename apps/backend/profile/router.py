@@ -6,20 +6,21 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from config import OBSERVER_MODEL
 from profile.models import ModelInfo, Profile, ProfileMetadata
 from profile.questions import QUESTIONS, QUESTION_SET_VERSION
 from profile.services.cache import get_profile, load_profile, save_profile
 from profile.services.huggingface import fetch_hf_data
 from profile.services.ollama_info import fetch_ollama_info
 from profile.services.profiler import run_profile
-from profile.services.summarizer import generate_summary
+from profile.services.observer import generate_observations, generate_headline
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
 
 class GenerateRequest(BaseModel):
     hf_model_id: str | None = None
-    summarizer: str | None = None
+    observer: str | None = None
 
 
 @dataclass
@@ -37,7 +38,7 @@ _jobs: dict[str, JobState] = {}
 async def _run_generation(
     model: str,
     hf_model_id: str | None,
-    summarizer: str | None,
+    observer: str | None,
     ollama_info,
 ) -> None:
     job = _jobs[model]
@@ -55,11 +56,20 @@ async def _run_generation(
 
         qa_list = await run_profile(model, QUESTIONS, on_progress=on_progress)
 
-        summarizer_model = summarizer or model
-        summary = await generate_summary(qa_list, summarizer_model)
+        observer_model = observer or OBSERVER_MODEL
+        if not observer_model:
+            job.status = "error"
+            job.error = (
+                "No observer model configured. "
+                "Set the OBSERVER_MODEL environment variable or pass observer in the request."
+            )
+            return
+        observations = await generate_observations(qa_list, QUESTIONS, observer_model)
+        headline = await generate_headline(observations, observer_model)
 
         profile = Profile(
-            summary=summary,
+            headline=headline,
+            observations=observations,
             model_info=model_info,
             qa=qa_list,
             metadata=ProfileMetadata(
@@ -102,7 +112,7 @@ async def generate_profile(
 
     _jobs[model] = JobState(status="running", total=len(QUESTIONS))
     background_tasks.add_task(
-        _run_generation, model, body.hf_model_id, body.summarizer, ollama_info
+        _run_generation, model, body.hf_model_id, body.observer, ollama_info
     )
     return JSONResponse(status_code=202, content={"status": "started"})
 

@@ -3,11 +3,9 @@ from collections.abc import Callable
 import openai
 from openai import AsyncOpenAI
 
+from config import OLLAMA_API_BASE_URL, TIMEOUT
 from profile.models import QuestionAnswer
 from profile.questions import Question
-
-OLLAMA_BASE_URL = "http://localhost:11434/v1"
-TIMEOUT = 60.0
 
 
 async def run_profile(
@@ -19,7 +17,7 @@ async def run_profile(
 
     on_progress(current, total, label) is called before each question starts.
     """
-    client = AsyncOpenAI(api_key="ollama", base_url=OLLAMA_BASE_URL, timeout=TIMEOUT)
+    client = AsyncOpenAI(api_key="ollama", base_url=OLLAMA_API_BASE_URL, timeout=TIMEOUT)
     results = []
     for i, question in enumerate(questions):
         if on_progress:
@@ -45,7 +43,13 @@ async def _run_single_turn(
         answer = "[error: timeout]"
     except openai.APIError as e:
         answer = f"[error: {e.message}]"
-    return QuestionAnswer(question=question.turns[0], answer=answer)
+    return QuestionAnswer(
+        question_id=question.id,
+        question=question.turns[0],
+        answer=answer,
+        turns=question.turns,
+        responses=[answer],
+    )
 
 
 async def _run_multi_turn(
@@ -68,6 +72,7 @@ async def _run_multi_turn(
         responses.append(answer)
         messages.append({"role": "assistant", "content": answer})
     return QuestionAnswer(
+        question_id=question.id,
         question=question.turns[0],
         answer=responses[-1],
         turns=question.turns,
