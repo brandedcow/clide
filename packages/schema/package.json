@@ -1,0 +1,13 @@
+{
+  "name": "@clide/schema",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "export": "../../apps/backend/venv/bin/python export_schema.py",
+    "codegen": "mkdir -p src && openapi-typescript openapi.yaml -o src/types.gen.ts",
+    "generate": "npm run export && npm run codegen"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.0.0"
+  }
+}

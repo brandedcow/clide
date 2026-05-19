@@ -5,3 +5,4 @@ httpx
 huggingface-hub
 pytest
 pytest-asyncio
+pyyaml
