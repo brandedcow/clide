@@ -5,17 +5,17 @@ type Props = { children: ReactNode }
 type State = { hasError: boolean }
 
 export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false }
+  override state: State = { hasError: false }
 
   static getDerivedStateFromError(): State {
     return { hasError: true }
   }
 
-  componentDidCatch(err: unknown): void {
+  override componentDidCatch(err: unknown): void {
     handleFatalError(err)
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) return null
     return this.props.children
   }
