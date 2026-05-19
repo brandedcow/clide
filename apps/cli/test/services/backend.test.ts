@@ -25,6 +25,10 @@ describe('fetchModelInfo', () => {
     )
     const result = await fetchModelInfo('qwen3')
     expect(result).toEqual(MODEL_INFO)
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(
+      'http://localhost:8000/models/qwen3',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
   })
 
   it('returns null on non-ok response', async () => {
