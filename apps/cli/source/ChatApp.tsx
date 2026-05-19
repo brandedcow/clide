@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { Box, Text } from "ink";
 import TextInput from "ink-text-input";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChatHistory from "./components/Chat/ChatHistory.js";
 import Divider from "./components/Divider.js";
-import { streamChatResponse } from "./services/openai.js";
+import WelcomeBanner from "./components/WelcomeBanner.js";
+import { fetchModelInfo } from "./services/backend.js";
+import { defaultModel, streamChatResponse } from "./services/openai.js";
+import type { ModelInfo } from "./types/api.js";
 
 type ChatMessage = {
 	id: string;
@@ -13,17 +16,16 @@ type ChatMessage = {
 };
 
 export default function ChatApp() {
-	const [messages, setMessages] = useState<ChatMessage[]>([
-		{
-			id: randomUUID(),
-			role: "assistant",
-			content: "Welcome to the chat! Type a message and press Enter.",
-		},
-	]);
+	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [userInput, setUserInput] = useState("");
 	const [streaming, setStreaming] = useState<string | undefined>(undefined);
 	const [isLoading, setIsLoading] = useState(false);
+	const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
 	const streamingRef = useRef("");
+
+	useEffect(() => {
+		fetchModelInfo(defaultModel).then(setModelInfo).catch(() => {});
+	}, []);
 
 	const handleSubmit = async (value: string) => {
 		const trimmed = value.trim();
@@ -73,6 +75,7 @@ export default function ChatApp() {
 
 	return (
 		<Box flexDirection="column" padding={1}>
+			<WelcomeBanner info={modelInfo} />
 			<ChatHistory messages={messages} streaming={streaming} />
 
 			<Divider />
