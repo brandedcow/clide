@@ -22,9 +22,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Get Profile Status Models  Model  Profile Status Get
+                $ref: '#/components/schemas/ProfileStatusResponse'
         '422':
           description: Validation Error
           content:
@@ -49,7 +47,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/Profile'
         '422':
           description: Validation Error
           content:
@@ -81,7 +80,14 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileStatusResponse'
+          description: Accepted
         '422':
           description: Validation Error
           content:
@@ -159,6 +165,80 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    HuggingFaceData:
+      properties:
+        model_card:
+          anyOf:
+          - $ref: '#/components/schemas/ModelCard'
+          - type: 'null'
+        leaderboard:
+          anyOf:
+          - additionalProperties:
+              type: number
+            type: object
+          - type: 'null'
+          title: Leaderboard
+      type: object
+      title: HuggingFaceData
+    ModelCard:
+      properties:
+        description:
+          type: string
+          title: Description
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        pipeline_tag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Pipeline Tag
+        context_length:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Context Length
+      type: object
+      required:
+      - description
+      - tags
+      title: ModelCard
+    ModelInfo:
+      properties:
+        ollama:
+          $ref: '#/components/schemas/OllamaModelInfo'
+        huggingface:
+          anyOf:
+          - $ref: '#/components/schemas/HuggingFaceData'
+          - type: 'null'
+      type: object
+      required:
+      - ollama
+      title: ModelInfo
+    Observation:
+      properties:
+        question_id:
+          type: string
+          title: Question Id
+        question_label:
+          type: string
+          title: Question Label
+        observation:
+          type: string
+          title: Observation
+        tendency_tags:
+          items:
+            type: string
+          type: array
+          title: Tendency Tags
+      type: object
+      required:
+      - question_id
+      - question_label
+      - observation
+      title: Observation
     OllamaModelInfo:
       properties:
         name:
@@ -197,6 +277,125 @@ components:
       - name
       - digest
       title: OllamaModelInfo
+    Profile:
+      properties:
+        headline:
+          type: string
+          title: Headline
+        observations:
+          items:
+            $ref: '#/components/schemas/Observation'
+          type: array
+          title: Observations
+        model_info:
+          $ref: '#/components/schemas/ModelInfo'
+        qa:
+          items:
+            $ref: '#/components/schemas/QuestionAnswer'
+          type: array
+          title: Qa
+        metadata:
+          $ref: '#/components/schemas/ProfileMetadata'
+      type: object
+      required:
+      - headline
+      - observations
+      - model_info
+      - qa
+      - metadata
+      title: Profile
+    ProfileMetadata:
+      properties:
+        model:
+          type: string
+          title: Model
+        digest:
+          type: string
+          title: Digest
+        question_set_version:
+          type: string
+          title: Question Set Version
+        generated_at:
+          type: string
+          title: Generated At
+      type: object
+      required:
+      - model
+      - digest
+      - question_set_version
+      - generated_at
+      title: ProfileMetadata
+    ProfileStatusResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - idle
+          - running
+          - done
+          - error
+          title: Status
+        progress:
+          anyOf:
+          - $ref: '#/components/schemas/ProgressInfo'
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - status
+      title: ProfileStatusResponse
+    ProgressInfo:
+      properties:
+        current:
+          type: integer
+          title: Current
+        total:
+          type: integer
+          title: Total
+        label:
+          type: string
+          title: Label
+      type: object
+      required:
+      - current
+      - total
+      - label
+      title: ProgressInfo
+    QuestionAnswer:
+      properties:
+        question_id:
+          type: string
+          title: Question Id
+        question:
+          type: string
+          title: Question
+        answer:
+          type: string
+          title: Answer
+        turns:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Turns
+        responses:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Responses
+      type: object
+      required:
+      - question_id
+      - question
+      - answer
+      title: QuestionAnswer
     ValidationError:
       properties:
         loc:

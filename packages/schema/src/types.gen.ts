@@ -106,6 +106,41 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HuggingFaceData */
+        HuggingFaceData: {
+            model_card?: components["schemas"]["ModelCard"] | null;
+            /** Leaderboard */
+            leaderboard?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** ModelCard */
+        ModelCard: {
+            /** Description */
+            description: string;
+            /** Tags */
+            tags: string[];
+            /** Pipeline Tag */
+            pipeline_tag?: string | null;
+            /** Context Length */
+            context_length?: number | null;
+        };
+        /** ModelInfo */
+        ModelInfo: {
+            ollama: components["schemas"]["OllamaModelInfo"];
+            huggingface?: components["schemas"]["HuggingFaceData"] | null;
+        };
+        /** Observation */
+        Observation: {
+            /** Question Id */
+            question_id: string;
+            /** Question Label */
+            question_label: string;
+            /** Observation */
+            observation: string;
+            /** Tendency Tags */
+            tendency_tags?: string[];
+        };
         /** OllamaModelInfo */
         OllamaModelInfo: {
             /** Name */
@@ -122,6 +157,61 @@ export interface components {
             context_length?: number | null;
             /** Size Bytes */
             size_bytes?: number | null;
+        };
+        /** Profile */
+        Profile: {
+            /** Headline */
+            headline: string;
+            /** Observations */
+            observations: components["schemas"]["Observation"][];
+            model_info: components["schemas"]["ModelInfo"];
+            /** Qa */
+            qa: components["schemas"]["QuestionAnswer"][];
+            metadata: components["schemas"]["ProfileMetadata"];
+        };
+        /** ProfileMetadata */
+        ProfileMetadata: {
+            /** Model */
+            model: string;
+            /** Digest */
+            digest: string;
+            /** Question Set Version */
+            question_set_version: string;
+            /** Generated At */
+            generated_at: string;
+        };
+        /** ProfileStatusResponse */
+        ProfileStatusResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "idle" | "running" | "done" | "error";
+            progress?: components["schemas"]["ProgressInfo"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ProgressInfo */
+        ProgressInfo: {
+            /** Current */
+            current: number;
+            /** Total */
+            total: number;
+            /** Label */
+            label: string;
+        };
+        /** QuestionAnswer */
+        QuestionAnswer: {
+            /** Question Id */
+            question_id: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Turns */
+            turns?: string[] | null;
+            /** Responses */
+            responses?: string[] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -162,9 +252,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ProfileStatusResponse"];
                 };
             };
             /** @description Validation Error */
@@ -195,7 +283,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Profile"];
                 };
             };
             /** @description Validation Error */
@@ -230,7 +318,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileStatusResponse"];
                 };
             };
             /** @description Validation Error */

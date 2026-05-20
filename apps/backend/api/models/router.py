@@ -23,6 +23,18 @@ class GenerateRequest(BaseModel):
     observer: str | None = None
 
 
+class ProgressInfo(BaseModel):
+    current: int
+    total: int
+    label: str
+
+
+class ProfileStatusResponse(BaseModel):
+    status: Literal["idle", "running", "done", "error"]
+    progress: ProgressInfo | None = None
+    error: str | None = None
+
+
 @dataclass
 class JobState:
     status: Literal["running", "done", "error"]
@@ -86,28 +98,24 @@ async def _run_generation(
         job.error = str(e)
 
 
-@router.get("/{model:path}/profile/status")
-async def get_profile_status(model: str) -> dict:
+@router.get("/{model:path}/profile/status", response_model=ProfileStatusResponse)
+async def get_profile_status(model: str) -> ProfileStatusResponse:
     job = _jobs.get(model)
     if job is None:
-        return {"status": "idle", "progress": None}
+        return ProfileStatusResponse(status="idle")
 
     progress = None
     if job.status == "running":
-        progress = {
-            "current": job.current,
-            "total": job.total,
-            "label": job.label,
-        }
+        progress = ProgressInfo(current=job.current, total=job.total, label=job.label)
 
-    return {
-        "status": job.status,
-        "progress": progress,
-        "error": job.error if job.status == "error" else None,
-    }
+    return ProfileStatusResponse(
+        status=job.status,
+        progress=progress,
+        error=job.error if job.status == "error" else None,
+    )
 
 
-@router.get("/{model:path}/profile")
+@router.get("/{model:path}/profile", response_model=Profile)
 async def get_cached_profile(model: str):
     profile = get_profile(model)
     if profile is None:
@@ -115,7 +123,7 @@ async def get_cached_profile(model: str):
     return profile
 
 
-@router.post("/{model:path}/profile")
+@router.post("/{model:path}/profile", response_model=Profile, responses={202: {"model": ProfileStatusResponse}})
 async def generate_profile(
     model: str,
     background_tasks: BackgroundTasks,
