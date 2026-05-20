@@ -1,4 +1,6 @@
-import type { ModelInfo } from "../types/api.js";
+import type { components } from "@clide/schema";
+
+type ModelInfo = components["schemas"]["OllamaModelInfo"];
 
 const BACKEND_BASE_URL = process.env["BACKEND_URL"] ?? "http://localhost:8000";
 const FETCH_TIMEOUT_MS = 2000;

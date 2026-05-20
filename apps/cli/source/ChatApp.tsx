@@ -7,7 +7,7 @@ import Divider from "./components/Divider.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
 import { fetchModelInfo } from "./services/backend.js";
 import { defaultModel, streamChatResponse } from "./services/openai.js";
-import type { ModelInfo } from "./types/api.js";
+import type { components } from "@clide/schema";
 
 type ChatMessage = {
 	id: string;
@@ -20,7 +20,7 @@ export default function ChatApp() {
 	const [userInput, setUserInput] = useState("");
 	const [streaming, setStreaming] = useState<string | undefined>(undefined);
 	const [isLoading, setIsLoading] = useState(false);
-	const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+	const [modelInfo, setModelInfo] = useState<components["schemas"]["OllamaModelInfo"] | null>(null);
 	const streamingRef = useRef("");
 
 	useEffect(() => {

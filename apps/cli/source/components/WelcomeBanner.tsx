@@ -1,9 +1,9 @@
 import { Box, Text } from "ink";
-import type { ModelInfo } from "../types/api.js";
+import type { components } from "@clide/schema";
 import LabelBox from "./LabelBox.js";
 
 type Props = {
-	info: ModelInfo | null;
+	info: components["schemas"]["OllamaModelInfo"] | null;
 };
 
 export default function WelcomeBanner({ info }: Props) {

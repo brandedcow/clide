@@ -20,6 +20,7 @@
 		"dist"
 	],
 	"dependencies": {
+		"@clide/schema": "*",
 		"ink": "^7.0.3",
 		"ink-text-input": "^6.0.0",
 		"meow": "^14.1.0",

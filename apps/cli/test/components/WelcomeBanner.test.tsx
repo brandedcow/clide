@@ -16,7 +16,8 @@ vi.mock('ink', async (importOriginal) => {
 })
 
 import WelcomeBanner from '../../source/components/WelcomeBanner.js'
-import type { ModelInfo } from '../../source/types/api.js'
+import type { components } from "@clide/schema";
+type ModelInfo = components["schemas"]["OllamaModelInfo"];
 
 const BASE_INFO: ModelInfo = {
   name: 'qwen3',
