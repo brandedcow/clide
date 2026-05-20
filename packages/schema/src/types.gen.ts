@@ -94,6 +94,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptedResponse */
+        AcceptedResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "already_running" | "started";
+        };
         /** GenerateRequest */
         GenerateRequest: {
             /** Hf Model Id */
@@ -327,7 +335,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileStatusResponse"];
+                    "application/json": components["schemas"]["AcceptedResponse"];
                 };
             };
             /** @description Validation Error */

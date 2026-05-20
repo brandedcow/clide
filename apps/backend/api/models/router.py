@@ -35,6 +35,10 @@ class ProfileStatusResponse(BaseModel):
     error: str | None = None
 
 
+class AcceptedResponse(BaseModel):
+    status: Literal["already_running", "started"]
+
+
 @dataclass
 class JobState:
     status: Literal["running", "done", "error"]
@@ -123,7 +127,7 @@ async def get_cached_profile(model: str):
     return profile
 
 
-@router.post("/{model:path}/profile", response_model=Profile, responses={202: {"model": ProfileStatusResponse}})
+@router.post("/{model:path}/profile", response_model=Profile, responses={202: {"model": AcceptedResponse}})
 async def generate_profile(
     model: str,
     background_tasks: BackgroundTasks,
