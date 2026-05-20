@@ -1,0 +1,225 @@
+openapi: 3.1.0
+info:
+  title: Clide Backend
+  version: 0.1.0
+paths:
+  /models/{model}/profile/status:
+    get:
+      tags:
+      - models
+      summary: Get Profile Status
+      operationId: get_profile_status_models__model__profile_status_get
+      parameters:
+      - name: model
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Model
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Profile Status Models  Model  Profile Status Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /models/{model}/profile:
+    get:
+      tags:
+      - models
+      summary: Get Cached Profile
+      operationId: get_cached_profile_models__model__profile_get
+      parameters:
+      - name: model
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Model
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - models
+      summary: Generate Profile
+      operationId: generate_profile_models__model__profile_post
+      parameters:
+      - name: model
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Model
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/GenerateRequest'
+              - type: 'null'
+              title: Body
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /models/{model}:
+    get:
+      tags:
+      - models
+      summary: Get Model Specs
+      operationId: get_model_specs_models__model__get
+      parameters:
+      - name: model
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Model
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OllamaModelInfo'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /:
+    get:
+      summary: Root
+      operationId: root__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /health:
+    get:
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    GenerateRequest:
+      properties:
+        hf_model_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Hf Model Id
+        observer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Observer
+      type: object
+      title: GenerateRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    OllamaModelInfo:
+      properties:
+        name:
+          type: string
+          title: Name
+        digest:
+          type: string
+          title: Digest
+        family:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Family
+        parameter_size:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parameter Size
+        quantization_level:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Quantization Level
+        context_length:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Context Length
+        size_bytes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Size Bytes
+      type: object
+      required:
+      - name
+      - digest
+      title: OllamaModelInfo
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
