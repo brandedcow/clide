@@ -5,4 +5,4 @@ httpx
 huggingface-hub
 pytest
 pytest-asyncio
-pyyaml
+pyyaml>=6.0
