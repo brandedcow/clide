@@ -1,5 +1,5 @@
-import { Box, Text } from "ink";
 import type { components } from "@clide/schema";
+import { Box, Text } from "ink";
 import LabelBox from "./LabelBox.js";
 
 type Props = {

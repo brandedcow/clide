@@ -2,12 +2,11 @@ import type { components } from "@clide/schema";
 
 type ModelInfo = components["schemas"]["OllamaModelInfo"];
 
+// biome-ignore lint/complexity/useLiteralKeys: must use index signature access for process.env in this TypeScript config
 const BACKEND_BASE_URL = process.env["BACKEND_URL"] ?? "http://localhost:8000";
 const FETCH_TIMEOUT_MS = 2000;
 
-export async function fetchModelInfo(
-	model: string,
-): Promise<ModelInfo | null> {
+export async function fetchModelInfo(model: string): Promise<ModelInfo | null> {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 	try {

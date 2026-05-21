@@ -1,184 +1,188 @@
 // apps/cli/test/ChatApp.test.tsx
-import { render } from 'ink-testing-library'
-import React from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render } from "ink-testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock('../source/hooks/useTerminalWidth.js', () => ({
-  useTerminalWidth: vi.fn().mockReturnValue(80),
-}))
+vi.mock("../source/hooks/useTerminalWidth.js", () => ({
+	useTerminalWidth: vi.fn().mockReturnValue(80),
+}));
 
-vi.mock('ink', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('ink')>()
-  return {
-    ...actual,
-    measureElement: vi.fn().mockReturnValue({ width: 80, height: 1 }),
-  }
-})
+vi.mock("ink", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("ink")>();
+	return {
+		...actual,
+		measureElement: vi.fn().mockReturnValue({ width: 80, height: 1 }),
+	};
+});
 
 const { mockFetchModelInfo, mockStreamChatResponse } = vi.hoisted(() => ({
-  mockFetchModelInfo: vi.fn(),
-  mockStreamChatResponse: vi.fn(),
-}))
+	mockFetchModelInfo: vi.fn(),
+	mockStreamChatResponse: vi.fn(),
+}));
 
-vi.mock('../source/services/backend.js', () => ({
-  fetchModelInfo: mockFetchModelInfo,
-}))
+vi.mock("../source/services/backend.js", () => ({
+	fetchModelInfo: mockFetchModelInfo,
+}));
 
-vi.mock('../source/services/openai.js', () => ({
-  defaultModel: 'test-model',
-  streamChatResponse: mockStreamChatResponse,
-}))
+vi.mock("../source/services/openai.js", () => ({
+	defaultModel: "test-model",
+	streamChatResponse: mockStreamChatResponse,
+}));
 
-import ChatApp from '../source/ChatApp.js'
+import ChatApp from "../source/ChatApp.js";
 
 async function typeAndSubmit(stdin: NodeJS.WritableStream, text: string) {
-  stdin.write(text)
-  // Wait one tick for React to process the onChange re-render before submitting,
-  // so that ink-text-input's onSubmit sees the updated originalValue.
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  stdin.write('\r')
+	stdin.write(text);
+	// Wait one tick for React to process the onChange re-render before submitting,
+	// so that ink-text-input's onSubmit sees the updated originalValue.
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	stdin.write("\r");
 }
 
-describe('ChatApp', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mockFetchModelInfo.mockResolvedValue(null)
-    mockStreamChatResponse.mockResolvedValue(undefined)
-  })
+describe("ChatApp", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockFetchModelInfo.mockResolvedValue(null);
+		mockStreamChatResponse.mockResolvedValue(undefined);
+	});
 
-  it('renders welcome banner on mount', () => {
-    const { lastFrame } = render(<ChatApp />)
-    expect(lastFrame()).toContain('Welcome! Type a message to start.')
-  })
+	it("renders welcome banner on mount", () => {
+		const { lastFrame } = render(<ChatApp />);
+		expect(lastFrame()).toContain("Welcome! Type a message to start.");
+	});
 
-  it('calls fetchModelInfo with defaultModel on mount', async () => {
-    render(<ChatApp />)
-    await vi.waitFor(() => {
-      expect(mockFetchModelInfo).toHaveBeenCalledWith('test-model')
-    })
-  })
+	it("calls fetchModelInfo with defaultModel on mount", async () => {
+		render(<ChatApp />);
+		await vi.waitFor(() => {
+			expect(mockFetchModelInfo).toHaveBeenCalledWith("test-model");
+		});
+	});
 
-  it('displays model name after fetchModelInfo resolves', async () => {
-    mockFetchModelInfo.mockResolvedValue({
-      name: 'qwen3',
-      digest: 'abc',
-      family: null,
-      parameter_size: '27B',
-      quantization_level: null,
-      context_length: null,
-      size_bytes: null,
-    })
-    const { lastFrame } = render(<ChatApp />)
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('qwen3')
-    })
-  })
+	it("displays model name after fetchModelInfo resolves", async () => {
+		mockFetchModelInfo.mockResolvedValue({
+			name: "qwen3",
+			digest: "abc",
+			family: null,
+			parameter_size: "27B",
+			quantization_level: null,
+			context_length: null,
+			size_bytes: null,
+		});
+		const { lastFrame } = render(<ChatApp />);
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("qwen3");
+		});
+	});
 
-  it('adds user message to history on submit', async () => {
-    const { stdin, lastFrame } = render(<ChatApp />)
-    await typeAndSubmit(stdin, 'Hello')
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('❯')
-      expect(lastFrame()).toContain('Hello')
-    })
-  })
+	it("adds user message to history on submit", async () => {
+		const { stdin, lastFrame } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Hello");
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("❯");
+			expect(lastFrame()).toContain("Hello");
+		});
+	});
 
-  it('calls streamChatResponse with the submitted input', async () => {
-    const { stdin } = render(<ChatApp />)
-    await typeAndSubmit(stdin, 'Test message')
-    await vi.waitFor(() => {
-      expect(mockStreamChatResponse).toHaveBeenCalledWith(
-        'Test message',
-        expect.objectContaining({ onDelta: expect.any(Function) })
-      )
-    })
-  })
+	it("calls streamChatResponse with the submitted input", async () => {
+		const { stdin } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Test message");
+		await vi.waitFor(() => {
+			expect(mockStreamChatResponse).toHaveBeenCalledWith(
+				"Test message",
+				expect.objectContaining({ onDelta: expect.any(Function) }),
+			);
+		});
+	});
 
-  it('accumulates delta tokens into the assistant reply', async () => {
-    mockStreamChatResponse.mockImplementation(
-      async (_input: string, { onDelta }: { onDelta: (d: string) => void }) => {
-        onDelta('Partial ')
-        onDelta('response')
-      }
-    )
-    const { stdin, lastFrame } = render(<ChatApp />)
-    await typeAndSubmit(stdin, 'Hello')
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('⏺')
-      expect(lastFrame()).toContain('Partial response')
-    })
-  })
+	it("accumulates delta tokens into the assistant reply", async () => {
+		mockStreamChatResponse.mockImplementation(
+			async (_input: string, { onDelta }: { onDelta: (d: string) => void }) => {
+				onDelta("Partial ");
+				onDelta("response");
+			},
+		);
+		const { stdin, lastFrame } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Hello");
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("⏺");
+			expect(lastFrame()).toContain("Partial response");
+		});
+	});
 
-  it('clears streaming state after stream completes', async () => {
-    let resolveStream!: () => void
-    mockStreamChatResponse.mockImplementation(
-      async (_input: string, { onDelta }: { onDelta: (d: string) => void }) => {
-        onDelta('streaming token')
-        await new Promise<void>((resolve) => { resolveStream = resolve })
-      }
-    )
-    const { stdin, lastFrame } = render(<ChatApp />)
-    await typeAndSubmit(stdin, 'Hello')
+	it("clears streaming state after stream completes", async () => {
+		let resolveStream!: () => void;
+		mockStreamChatResponse.mockImplementation(
+			async (_input: string, { onDelta }: { onDelta: (d: string) => void }) => {
+				onDelta("streaming token");
+				await new Promise<void>((resolve) => {
+					resolveStream = resolve;
+				});
+			},
+		);
+		const { stdin, lastFrame } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Hello");
 
-    // Streaming token is visible while stream is in progress
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('streaming token')
-    })
+		// Streaming token is visible while stream is in progress
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("streaming token");
+		});
 
-    resolveStream()
+		resolveStream();
 
-    // After stream completes: ⏺ assistant message appears, streaming content is committed
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('⏺')
-      expect(lastFrame()).toContain('streaming token')
-    })
-  })
+		// After stream completes: ⏺ assistant message appears, streaming content is committed
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("⏺");
+			expect(lastFrame()).toContain("streaming token");
+		});
+	});
 
-  it('ignores submit while a request is in flight', async () => {
-    let resolveFirst!: () => void
-    mockStreamChatResponse.mockImplementationOnce(
-      () => new Promise<void>((resolve) => { resolveFirst = resolve })
-    )
+	it("ignores submit while a request is in flight", async () => {
+		let resolveFirst!: () => void;
+		mockStreamChatResponse.mockImplementationOnce(
+			() =>
+				new Promise<void>((resolve) => {
+					resolveFirst = resolve;
+				}),
+		);
 
-    const { stdin } = render(<ChatApp />)
+		const { stdin } = render(<ChatApp />);
 
-    // First submit
-    await typeAndSubmit(stdin, 'First message')
-    await vi.waitFor(() => {
-      expect(mockStreamChatResponse).toHaveBeenCalledTimes(1)
-    })
+		// First submit
+		await typeAndSubmit(stdin, "First message");
+		await vi.waitFor(() => {
+			expect(mockStreamChatResponse).toHaveBeenCalledTimes(1);
+		});
 
-    // Second submit while first is in flight
-    await typeAndSubmit(stdin, 'Second message')
+		// Second submit while first is in flight
+		await typeAndSubmit(stdin, "Second message");
 
-    // streamChatResponse should still only have been called once
-    expect(mockStreamChatResponse).toHaveBeenCalledTimes(1)
+		// streamChatResponse should still only have been called once
+		expect(mockStreamChatResponse).toHaveBeenCalledTimes(1);
 
-    resolveFirst()
-  })
+		resolveFirst();
+	});
 
-  it('shows error message in history when streamChatResponse rejects', async () => {
-    mockStreamChatResponse.mockRejectedValue(new Error('Connection refused'))
-    const { stdin, lastFrame } = render(<ChatApp />)
-    await typeAndSubmit(stdin, 'Hello')
-    await vi.waitFor(() => {
-      expect(lastFrame()).toContain('Error: Connection refused')
-    })
-  })
+	it("shows error message in history when streamChatResponse rejects", async () => {
+		mockStreamChatResponse.mockRejectedValue(new Error("Connection refused"));
+		const { stdin, lastFrame } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Hello");
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("Error: Connection refused");
+		});
+	});
 
-  it('does not call streamChatResponse for empty input', async () => {
-    const { stdin } = render(<ChatApp />)
-    stdin.write('\r')
-    await vi.waitFor(() => {
-      expect(mockStreamChatResponse).not.toHaveBeenCalled()
-    })
-  })
+	it("does not call streamChatResponse for empty input", async () => {
+		const { stdin } = render(<ChatApp />);
+		stdin.write("\r");
+		await vi.waitFor(() => {
+			expect(mockStreamChatResponse).not.toHaveBeenCalled();
+		});
+	});
 
-  it('does not call streamChatResponse for whitespace-only input', async () => {
-    const { stdin } = render(<ChatApp />)
-    await typeAndSubmit(stdin, '   ')
-    await vi.waitFor(() => {
-      expect(mockStreamChatResponse).not.toHaveBeenCalled()
-    })
-  })
-})
+	it("does not call streamChatResponse for whitespace-only input", async () => {
+		const { stdin } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "   ");
+		await vi.waitFor(() => {
+			expect(mockStreamChatResponse).not.toHaveBeenCalled();
+		});
+	});
+});
