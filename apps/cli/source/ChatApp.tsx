@@ -7,7 +7,7 @@ import ChatHistory from "./components/Chat/ChatHistory.js";
 import Divider from "./components/Divider.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
 import { fetchModelInfo } from "./services/backend.js";
-import { defaultModel, streamChatResponse } from "./services/openai.js";
+import { defaultModel, streamChatResponse } from "./services/backend.js";
 
 type ChatMessage = {
 	id: string;
@@ -46,8 +46,13 @@ export default function ChatApp() {
 		streamingRef.current = "";
 		setStreaming("");
 
+		const history = [
+			...messages.map(({ role, content }) => ({ role, content })),
+			{ role: "user" as const, content: trimmed },
+		];
+
 		try {
-			await streamChatResponse(trimmed, {
+			await streamChatResponse(history, {
 				onDelta(delta) {
 					streamingRef.current += delta;
 					setStreaming(streamingRef.current);
