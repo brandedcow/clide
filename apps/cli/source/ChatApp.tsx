@@ -6,8 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import ChatHistory from "./components/Chat/ChatHistory.js";
 import Divider from "./components/Divider.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
-import { fetchModelInfo } from "./services/backend.js";
-import { defaultModel, streamChatResponse } from "./services/backend.js";
+import { defaultModel, fetchModelInfo, streamChatResponse } from "./services/backend.js";
 
 type ChatMessage = {
 	id: string;
