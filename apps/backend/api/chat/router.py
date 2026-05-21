@@ -11,18 +11,22 @@ router = APIRouter(prefix="/v1", tags=["chat"])
 async def chat_completions(request: Request) -> StreamingResponse:
     body = await request.body()
     forward_headers = {
-        "Content-Type": "application/json",
+        "Content-Type": request.headers.get("content-type", "application/json"),
         "Authorization": f"Bearer {LLM_API_KEY}",
     }
 
     client = httpx.AsyncClient(timeout=None)
-    upstream_request = client.build_request(
-        "POST",
-        f"{LLM_BASE_URL}/chat/completions",
-        content=body,
-        headers=forward_headers,
-    )
-    upstream = await client.send(upstream_request, stream=True)
+    try:
+        upstream_request = client.build_request(
+            "POST",
+            f"{LLM_BASE_URL}/chat/completions",
+            content=body,
+            headers=forward_headers,
+        )
+        upstream = await client.send(upstream_request, stream=True)
+    except Exception:
+        await client.aclose()
+        raise
 
     async def stream():
         try:
