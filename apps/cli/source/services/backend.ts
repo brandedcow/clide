@@ -31,7 +31,7 @@ export async function streamChatResponse(
 	});
 	for await (const chunk of stream) {
 		const delta = chunk.choices[0]?.delta?.content;
-		if (delta) options.onDelta(delta);
+		if (delta != null) options.onDelta(delta);
 	}
 }
 
