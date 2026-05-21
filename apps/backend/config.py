@@ -17,3 +17,9 @@ OBSERVER_MODEL: str | None = os.environ.get("OBSERVER_MODEL")
 
 # Request timeout (seconds) for all Ollama calls.
 TIMEOUT: float = float(os.environ.get("OLLAMA_TIMEOUT", "60"))
+
+# LLM provider base URL (OpenAI-compatible). Defaults to local Ollama.
+LLM_BASE_URL: str = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")
+
+# API key for the LLM provider. Ollama ignores this value; set to real key for cloud providers.
+LLM_API_KEY: str = os.environ.get("LLM_API_KEY", "ollama")
