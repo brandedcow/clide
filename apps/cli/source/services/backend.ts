@@ -1,3 +1,4 @@
+import OpenAI from "openai";
 import type { components } from "@clide/schema";
 
 type ModelInfo = components["schemas"]["OllamaModelInfo"];
@@ -5,6 +6,34 @@ type ModelInfo = components["schemas"]["OllamaModelInfo"];
 // biome-ignore lint/complexity/useLiteralKeys: must use index signature access for process.env in this TypeScript config
 const BACKEND_BASE_URL = process.env["BACKEND_URL"] ?? "http://localhost:8000";
 const FETCH_TIMEOUT_MS = 2000;
+
+export const defaultModel = "qwen3.6:27b-coding-nvfp4";
+
+export type StreamChatOptions = {
+	onDelta: (delta: string) => void;
+	model?: string;
+};
+
+const chatClient = new OpenAI({
+	apiKey: "ollama",
+	// eslint-disable-next-line @typescript-eslint/naming-convention -- OpenAI SDK option name
+	baseURL: `${BACKEND_BASE_URL}/v1`,
+});
+
+export async function streamChatResponse(
+	messages: Array<{ role: "user" | "assistant"; content: string }>,
+	options: StreamChatOptions,
+): Promise<void> {
+	const stream = await chatClient.chat.completions.create({
+		model: options.model ?? defaultModel,
+		messages,
+		stream: true,
+	});
+	for await (const chunk of stream) {
+		const delta = chunk.choices[0]?.delta?.content;
+		if (delta) options.onDelta(delta);
+	}
+}
 
 export async function fetchModelInfo(model: string): Promise<ModelInfo | null> {
 	const controller = new AbortController();
