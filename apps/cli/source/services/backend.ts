@@ -34,9 +34,11 @@ export async function streamChatResponse(
 		const delta = chunk.choices[0]?.delta?.content;
 		if (delta != null) options.onDelta(delta);
 
-		const deltaExt = chunk.choices[0]?.delta as Record<string, unknown>;
-		const reasoningDelta =
-			deltaExt?.["reasoning_content"] ?? deltaExt?.["reasoning"];
+		const deltaExt = chunk.choices[0]?.delta as {
+			reasoning_content?: string;
+			reasoning?: string;
+		};
+		const reasoningDelta = deltaExt?.reasoning_content ?? deltaExt?.reasoning;
 		if (reasoningDelta != null) {
 			options.onReasoningDelta?.(reasoningDelta as string);
 		}
