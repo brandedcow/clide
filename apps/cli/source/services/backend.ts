@@ -53,8 +53,6 @@ export async function fetchModelInfo(model: string): Promise<ModelInfo | null> {
 		);
 		if (!response.ok) return null;
 		return (await response.json()) as ModelInfo;
-	} catch {
-		return null;
 	} finally {
 		clearTimeout(timer);
 	}

@@ -58,16 +58,16 @@ describe("fetchModelInfo", () => {
 		expect(await fetchModelInfo("qwen3")).toBeNull();
 	});
 
-	it("returns null on network error", async () => {
+	it("throws on network error", async () => {
 		vi.mocked(fetch).mockRejectedValue(new Error("Network failure"));
-		expect(await fetchModelInfo("qwen3")).toBeNull();
+		await expect(fetchModelInfo("qwen3")).rejects.toThrow("Network failure");
 	});
 
-	it("returns null on abort (timeout)", async () => {
+	it("throws on abort (timeout)", async () => {
 		vi.mocked(fetch).mockRejectedValue(
 			new DOMException("The operation was aborted", "AbortError"),
 		);
-		expect(await fetchModelInfo("qwen3")).toBeNull();
+		await expect(fetchModelInfo("qwen3")).rejects.toThrow();
 	});
 
 	it("encodes the model name in the URL", async () => {
