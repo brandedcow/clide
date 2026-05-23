@@ -16,6 +16,7 @@ vi.mock("ink", async (importOriginal) => {
 
 import type { components } from "@clide/schema";
 import WelcomeBanner from "../../source/components/WelcomeBanner.js";
+import type { AsyncState } from "../../source/types.js";
 
 type ModelInfo = components["schemas"]["OllamaModelInfo"];
 
@@ -29,63 +30,114 @@ const BASE_INFO: ModelInfo = {
 	size_bytes: 15_000_000_000,
 };
 
+const loading: AsyncState<ModelInfo | null> = { status: "loading" };
+const success = (data: ModelInfo | null): AsyncState<ModelInfo | null> => ({
+	status: "success",
+	data,
+});
+const error = (message: string): AsyncState<ModelInfo | null> => ({
+	status: "error",
+	message,
+});
+
 describe("WelcomeBanner", () => {
-	it("shows welcome text regardless of info", () => {
-		const { lastFrame } = render(<WelcomeBanner info={null} />);
-		expect(lastFrame()).toContain("Welcome! Type a message to start.");
+	it("shows welcome text in all states", () => {
+		for (const state of [
+			loading,
+			success(BASE_INFO),
+			success(null),
+			error("oops"),
+		]) {
+			const { lastFrame } = render(<WelcomeBanner modelState={state} />);
+			expect(lastFrame()).toContain("Welcome! Type a message to start.");
+		}
 	});
 
-	it("shows no model metadata when info is null", () => {
-		const { lastFrame } = render(<WelcomeBanner info={null} />);
+	it("shows loading text while in loading state", () => {
+		const { lastFrame } = render(<WelcomeBanner modelState={loading} />);
+		expect(lastFrame()).toContain("Loading model info");
+	});
+
+	it("shows unavailable notice when success but data is null", () => {
+		const { lastFrame } = render(<WelcomeBanner modelState={success(null)} />);
+		expect(lastFrame()).toContain("Model info unavailable");
+	});
+
+	it("shows backend error notice when state is error", () => {
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={error("Backend unavailable")} />,
+		);
+		expect(lastFrame()).toContain("⚠ Backend unavailable");
+	});
+
+	it("shows error message, not model info, when state is error even if data would be available", () => {
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={error("Backend unavailable")} />,
+		);
+		expect(lastFrame()).toContain("⚠ Backend unavailable");
 		expect(lastFrame()).not.toContain("qwen3");
 	});
 
-	it("shows model name when info is provided", () => {
-		const { lastFrame } = render(<WelcomeBanner info={BASE_INFO} />);
+	it("shows model name when state is success with data", () => {
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={success(BASE_INFO)} />,
+		);
 		expect(lastFrame()).toContain("qwen3");
 	});
 
 	it("shows parameter_size", () => {
-		const { lastFrame } = render(<WelcomeBanner info={BASE_INFO} />);
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={success(BASE_INFO)} />,
+		);
 		expect(lastFrame()).toContain("27B");
 	});
 
 	it("shows quantization_level", () => {
-		const { lastFrame } = render(<WelcomeBanner info={BASE_INFO} />);
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={success(BASE_INFO)} />,
+		);
 		expect(lastFrame()).toContain("Q4_K_M");
 	});
 
 	it("formats context_length >= 1000 as Xk ctx", () => {
-		// Math.round(32768 / 1000) = 33
 		const { lastFrame } = render(
-			<WelcomeBanner info={{ ...BASE_INFO, context_length: 32768 }} />,
+			<WelcomeBanner
+				modelState={success({ ...BASE_INFO, context_length: 32768 })}
+			/>,
 		);
 		expect(lastFrame()).toContain("33k ctx");
 	});
 
 	it("formats context_length < 1000 as raw number", () => {
 		const { lastFrame } = render(
-			<WelcomeBanner info={{ ...BASE_INFO, context_length: 512 }} />,
+			<WelcomeBanner
+				modelState={success({ ...BASE_INFO, context_length: 512 })}
+			/>,
 		);
 		expect(lastFrame()).toContain("512 ctx");
 	});
 
 	it("formats size_bytes as X.X GB", () => {
-		// 15_000_000_000 / 1e9 = 15.0
-		const { lastFrame } = render(<WelcomeBanner info={BASE_INFO} />);
+		const { lastFrame } = render(
+			<WelcomeBanner modelState={success(BASE_INFO)} />,
+		);
 		expect(lastFrame()).toContain("15.0 GB");
 	});
 
 	it("omits context_length when null", () => {
 		const { lastFrame } = render(
-			<WelcomeBanner info={{ ...BASE_INFO, context_length: null }} />,
+			<WelcomeBanner
+				modelState={success({ ...BASE_INFO, context_length: null })}
+			/>,
 		);
 		expect(lastFrame()).not.toContain("ctx");
 	});
 
 	it("omits size_bytes when null", () => {
 		const { lastFrame } = render(
-			<WelcomeBanner info={{ ...BASE_INFO, size_bytes: null }} />,
+			<WelcomeBanner
+				modelState={success({ ...BASE_INFO, size_bytes: null })}
+			/>,
 		);
 		expect(lastFrame()).not.toContain("GB");
 	});

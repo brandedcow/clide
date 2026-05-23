@@ -29,8 +29,6 @@ import ChatApp from "../source/ChatApp.js";
 
 async function typeAndSubmit(stdin: NodeJS.WritableStream, text: string) {
 	stdin.write(text);
-	// Wait one tick for React to process the onChange re-render before submitting,
-	// so that ink-text-input's onSubmit sees the updated originalValue.
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	stdin.write("\r");
 }
@@ -124,14 +122,12 @@ describe("ChatApp", () => {
 		const { stdin, lastFrame } = render(<ChatApp />);
 		await typeAndSubmit(stdin, "Hello");
 
-		// Streaming token is visible while stream is in progress
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("streaming token");
 		});
 
 		resolveStream();
 
-		// After stream completes: ⏺ assistant message appears, streaming content is committed
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("⏺");
 			expect(lastFrame()).toContain("streaming token");
@@ -149,16 +145,12 @@ describe("ChatApp", () => {
 
 		const { stdin } = render(<ChatApp />);
 
-		// First submit
 		await typeAndSubmit(stdin, "First message");
 		await vi.waitFor(() => {
 			expect(mockStreamChatResponse).toHaveBeenCalledTimes(1);
 		});
 
-		// Second submit while first is in flight
 		await typeAndSubmit(stdin, "Second message");
-
-		// streamChatResponse should still only have been called once
 		expect(mockStreamChatResponse).toHaveBeenCalledTimes(1);
 
 		resolveFirst();
@@ -170,6 +162,23 @@ describe("ChatApp", () => {
 		await typeAndSubmit(stdin, "Hello");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("Error: Connection refused");
+		});
+	});
+
+	it("shows backend unavailable notice in banner when fetchModelInfo rejects", async () => {
+		mockFetchModelInfo.mockRejectedValue(new TypeError("fetch failed"));
+		const { lastFrame } = render(<ChatApp />);
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("⚠ Backend unavailable");
+		});
+	});
+
+	it("shows TypeError from streamChatResponse as inline error message, not banner error", async () => {
+		mockStreamChatResponse.mockRejectedValue(new TypeError("fetch failed"));
+		const { stdin, lastFrame } = render(<ChatApp />);
+		await typeAndSubmit(stdin, "Hello");
+		await vi.waitFor(() => {
+			expect(lastFrame()).toContain("Error: fetch failed");
 		});
 	});
 

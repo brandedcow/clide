@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type { components } from "@clide/schema";
 import { Box, Text } from "ink";
 import TextInput from "ink-text-input";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import ChatHistory from "./components/Chat/ChatHistory.js";
 import Divider from "./components/Divider.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
-import {
-	defaultModel,
-	fetchModelInfo,
-	streamChatResponse,
-} from "./services/backend.js";
+import { useModelInfo } from "./hooks/useModelInfo.js";
+import { defaultModel, streamChatResponse } from "./services/backend.js";
 
 type ChatMessage = {
 	id: string;
@@ -28,18 +24,10 @@ export default function ChatApp() {
 		string | undefined
 	>(undefined);
 	const [isLoading, setIsLoading] = useState(false);
-	const [modelInfo, setModelInfo] = useState<
-		components["schemas"]["OllamaModelInfo"] | null
-	>(null);
+	const modelState = useModelInfo(defaultModel);
 	const streamingRef = useRef("");
 	const streamingReasoningRef = useRef("");
 	const thinkingStartTimeRef = useRef<number>(0);
-
-	useEffect(() => {
-		fetchModelInfo(defaultModel)
-			.then(setModelInfo)
-			.catch(() => {});
-	}, []);
 
 	const handleSubmit = async (value: string) => {
 		const trimmed = value.trim();
@@ -107,7 +95,7 @@ export default function ChatApp() {
 
 	return (
 		<Box flexDirection="column" padding={1}>
-			<WelcomeBanner info={modelInfo} />
+			<WelcomeBanner modelState={modelState} />
 			<ChatHistory
 				messages={messages}
 				streaming={streaming}

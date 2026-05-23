@@ -1,33 +1,46 @@
 import type { components } from "@clide/schema";
 import { Box, Text } from "ink";
+import type { AsyncState } from "../types.js";
 import LabelBox from "./LabelBox.js";
 
+type ModelInfo = components["schemas"]["OllamaModelInfo"];
+
 type Props = {
-	info: components["schemas"]["OllamaModelInfo"] | null;
+	modelState: AsyncState<ModelInfo | null>;
 };
 
-export default function WelcomeBanner({ info }: Props) {
+export default function WelcomeBanner({ modelState }: Props) {
 	return (
 		<LabelBox title="Clide">
 			<Text>Welcome! Type a message to start.</Text>
-			{info && (
+			{modelState.status === "error" ? (
+				<Text color="yellow">⚠ {modelState.message}</Text>
+			) : modelState.status === "success" && modelState.data ? (
 				<Box gap={1}>
-					<Text dimColor>{info.name}</Text>
-					{info.parameter_size && <Text dimColor>{info.parameter_size}</Text>}
-					{info.quantization_level && (
-						<Text dimColor>{info.quantization_level}</Text>
+					<Text dimColor>{modelState.data.name}</Text>
+					{modelState.data.parameter_size && (
+						<Text dimColor>{modelState.data.parameter_size}</Text>
 					)}
-					{info.context_length != null && (
+					{modelState.data.quantization_level && (
+						<Text dimColor>{modelState.data.quantization_level}</Text>
+					)}
+					{modelState.data.context_length != null && (
 						<Text dimColor>
-							{info.context_length >= 1000
-								? `${Math.round(info.context_length / 1000)}k ctx`
-								: `${info.context_length} ctx`}
+							{modelState.data.context_length >= 1000
+								? `${Math.round(modelState.data.context_length / 1000)}k ctx`
+								: `${modelState.data.context_length} ctx`}
 						</Text>
 					)}
-					{info.size_bytes != null && (
-						<Text dimColor>{(info.size_bytes / 1e9).toFixed(1)} GB</Text>
+					{modelState.data.size_bytes != null && (
+						<Text dimColor>
+							{(modelState.data.size_bytes / 1e9).toFixed(1)} GB
+						</Text>
 					)}
 				</Box>
+			) : modelState.status === "loading" ? (
+				<Text dimColor>Loading model info…</Text>
+			) : (
+				<Text dimColor>Model info unavailable</Text>
 			)}
 		</LabelBox>
 	);
