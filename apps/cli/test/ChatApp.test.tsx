@@ -92,7 +92,10 @@ describe("ChatApp", () => {
 
 	it("accumulates delta tokens into the assistant reply", async () => {
 		mockStreamChatResponse.mockImplementation(
-			async (_messages: Array<{role: string; content: string}>, { onDelta }: { onDelta: (d: string) => void }) => {
+			async (
+				_messages: Array<{ role: string; content: string }>,
+				{ onDelta }: { onDelta: (d: string) => void },
+			) => {
 				onDelta("Partial ");
 				onDelta("response");
 			},
@@ -108,7 +111,10 @@ describe("ChatApp", () => {
 	it("clears streaming state after stream completes", async () => {
 		let resolveStream!: () => void;
 		mockStreamChatResponse.mockImplementation(
-			async (_messages: Array<{role: string; content: string}>, { onDelta }: { onDelta: (d: string) => void }) => {
+			async (
+				_messages: Array<{ role: string; content: string }>,
+				{ onDelta }: { onDelta: (d: string) => void },
+			) => {
 				onDelta("streaming token");
 				await new Promise<void>((resolve) => {
 					resolveStream = resolve;

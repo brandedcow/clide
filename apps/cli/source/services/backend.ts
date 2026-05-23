@@ -1,5 +1,5 @@
-import OpenAI from "openai";
 import type { components } from "@clide/schema";
+import OpenAI from "openai";
 
 type ModelInfo = components["schemas"]["OllamaModelInfo"];
 
@@ -7,10 +7,11 @@ type ModelInfo = components["schemas"]["OllamaModelInfo"];
 const BACKEND_BASE_URL = process.env["BACKEND_URL"] ?? "http://localhost:8000";
 const FETCH_TIMEOUT_MS = 2000;
 
-export const defaultModel = "qwen3.6:27b-coding-nvfp4";
+export const defaultModel = "qwen3.6:27b-mlx";
 
 export type StreamChatOptions = {
 	onDelta: (delta: string) => void;
+	onReasoningDelta?: (delta: string) => void;
 	model?: string;
 };
 
@@ -32,6 +33,13 @@ export async function streamChatResponse(
 	for await (const chunk of stream) {
 		const delta = chunk.choices[0]?.delta?.content;
 		if (delta != null) options.onDelta(delta);
+
+		const deltaExt = chunk.choices[0]?.delta as Record<string, unknown>;
+		const reasoningDelta =
+			deltaExt?.["reasoning_content"] ?? deltaExt?.["reasoning"];
+		if (reasoningDelta != null) {
+			options.onReasoningDelta?.(reasoningDelta as string);
+		}
 	}
 }
 

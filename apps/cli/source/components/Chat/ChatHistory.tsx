@@ -5,9 +5,14 @@ import ChatMessageItem from "./ChatMessageItem.js";
 type ChatHistoryProps = {
 	messages: ChatMessage[];
 	streaming: string | undefined;
+	streamingReasoning?: string;
 };
 
-export default function ChatHistory({ messages, streaming }: ChatHistoryProps) {
+export default function ChatHistory({
+	messages,
+	streaming,
+	streamingReasoning,
+}: ChatHistoryProps) {
 	return (
 		<Box paddingY={1} flexDirection="column" gap={1} width="100%">
 			{messages.map((message) => (
@@ -19,6 +24,7 @@ export default function ChatHistory({ messages, streaming }: ChatHistoryProps) {
 					id="streaming"
 					role="assistant"
 					content={streaming}
+					streamingReasoning={streamingReasoning}
 					isResponding={true}
 				/>
 			)}

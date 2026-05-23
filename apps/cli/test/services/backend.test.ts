@@ -1,5 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchModelInfo } from "../../source/services/backend.js";
+import {
+	fetchModelInfo,
+	streamChatResponse,
+} from "../../source/services/backend.js";
+
+const { mockCreate } = vi.hoisted(() => ({
+	mockCreate: vi.fn(),
+}));
+
+vi.mock("openai", () => ({
+	// biome-ignore lint/complexity/useArrowFunction: must be a constructable function
+	default: vi.fn().mockImplementation(function () {
+		return {
+			chat: {
+				completions: {
+					create: mockCreate,
+				},
+			},
+		};
+	}),
+}));
 
 const MODEL_INFO = {
 	name: "qwen3",
@@ -82,5 +102,51 @@ describe("fetchModelInfo", () => {
 			delete process.env["BACKEND_URL"];
 			vi.resetModules();
 		}
+	});
+});
+
+describe("streamChatResponse", () => {
+	beforeEach(() => {
+		mockCreate.mockReset();
+	});
+
+	it("correctly handles stream chunks and triggers callbacks", async () => {
+		const chunks = [
+			{
+				choices: [
+					{
+						delta: {
+							content: "Hello",
+							reasoning_content: "Thought 1",
+						},
+					},
+				],
+			},
+			{
+				choices: [
+					{
+						delta: {
+							content: " world",
+							reasoning: "Thought 2",
+						},
+					},
+				],
+			},
+		];
+
+		mockCreate.mockResolvedValue(chunks);
+
+		const onDelta = vi.fn();
+		const onReasoningDelta = vi.fn();
+
+		await streamChatResponse([{ role: "user", content: "Hi" }], {
+			onDelta,
+			onReasoningDelta,
+		});
+
+		expect(onDelta).toHaveBeenNthCalledWith(1, "Hello");
+		expect(onDelta).toHaveBeenNthCalledWith(2, " world");
+		expect(onReasoningDelta).toHaveBeenNthCalledWith(1, "Thought 1");
+		expect(onReasoningDelta).toHaveBeenNthCalledWith(2, "Thought 2");
 	});
 });

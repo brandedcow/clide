@@ -6,23 +6,34 @@ import { useEffect, useRef, useState } from "react";
 import ChatHistory from "./components/Chat/ChatHistory.js";
 import Divider from "./components/Divider.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
-import { defaultModel, fetchModelInfo, streamChatResponse } from "./services/backend.js";
+import {
+	defaultModel,
+	fetchModelInfo,
+	streamChatResponse,
+} from "./services/backend.js";
 
 type ChatMessage = {
 	id: string;
 	role: "user" | "assistant";
 	content: string;
+	reasoning?: string;
+	reasoningDuration?: number;
 };
 
 export default function ChatApp() {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [userInput, setUserInput] = useState("");
 	const [streaming, setStreaming] = useState<string | undefined>(undefined);
+	const [streamingReasoning, setStreamingReasoning] = useState<
+		string | undefined
+	>(undefined);
 	const [isLoading, setIsLoading] = useState(false);
 	const [modelInfo, setModelInfo] = useState<
 		components["schemas"]["OllamaModelInfo"] | null
 	>(null);
 	const streamingRef = useRef("");
+	const streamingReasoningRef = useRef("");
+	const thinkingStartTimeRef = useRef<number>(0);
 
 	useEffect(() => {
 		fetchModelInfo(defaultModel)
@@ -44,6 +55,9 @@ export default function ChatApp() {
 		setIsLoading(true);
 		streamingRef.current = "";
 		setStreaming("");
+		streamingReasoningRef.current = "";
+		setStreamingReasoning("");
+		thinkingStartTimeRef.current = Date.now();
 
 		const history = [
 			...messages.map(({ role, content }) => ({ role, content })),
@@ -56,13 +70,22 @@ export default function ChatApp() {
 					streamingRef.current += delta;
 					setStreaming(streamingRef.current);
 				},
+				onReasoningDelta(delta) {
+					streamingReasoningRef.current += delta;
+					setStreamingReasoning(streamingReasoningRef.current);
+				},
 			});
+			const durationMs = Date.now() - thinkingStartTimeRef.current;
+			const durationSeconds = Math.round(durationMs / 1000);
+
 			setMessages((previous) => [
 				...previous,
 				{
 					id: randomUUID(),
 					role: "assistant",
 					content: streamingRef.current,
+					reasoning: streamingReasoningRef.current || undefined,
+					reasoningDuration: durationSeconds,
 				},
 			]);
 		} catch (error) {
@@ -77,6 +100,7 @@ export default function ChatApp() {
 			]);
 		} finally {
 			setStreaming(undefined);
+			setStreamingReasoning(undefined);
 			setIsLoading(false);
 		}
 	};
@@ -84,7 +108,11 @@ export default function ChatApp() {
 	return (
 		<Box flexDirection="column" padding={1}>
 			<WelcomeBanner info={modelInfo} />
-			<ChatHistory messages={messages} streaming={streaming} />
+			<ChatHistory
+				messages={messages}
+				streaming={streaming}
+				streamingReasoning={streamingReasoning}
+			/>
 
 			<Divider />
 			<Box>
