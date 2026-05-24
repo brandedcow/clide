@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from config import OBSERVER_MODEL
-from core.models.integrations.ollama import OllamaModelInfo, fetch_ollama_info
+from core.models.integrations.ollama import OllamaModelInfo, fetch_ollama_info, fetch_ollama_list
 from core.models.integrations.huggingface import fetch_hf_data
 from core.models.profile.schemas import ModelInfo, Profile, ProfileMetadata
 from core.models.profile.questions import QUESTIONS, QUESTION_SET_VERSION
@@ -49,6 +49,11 @@ class JobState:
 
 
 _jobs: dict[str, JobState] = {}
+
+
+@router.get("/", response_model=list[str])
+async def list_models() -> list[str]:
+    return await fetch_ollama_list()
 
 
 async def _run_generation(

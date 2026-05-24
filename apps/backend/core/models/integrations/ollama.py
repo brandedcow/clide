@@ -38,3 +38,16 @@ async def fetch_ollama_info(model_name: str) -> OllamaModelInfo | None:
             )
     except Exception:
         return None
+
+
+async def fetch_ollama_list() -> list[str]:
+    """Fetch available model names from Ollama /api/tags. Returns [] on any failure."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(f"{OLLAMA_BASE_URL}/api/tags")
+            if response.status_code != 200:
+                return []
+            data = response.json()
+            return [model["name"] for model in data.get("models", [])]
+    except Exception:
+        return []
