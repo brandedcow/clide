@@ -1,11 +1,21 @@
 """Observer: generates per-question Observations and a headline from a profile run."""
-import json
-
+from instructor.core import InstructorRetryException
 from openai import AsyncOpenAI
+from pydantic import BaseModel
 
-from config import OLLAMA_API_BASE_URL, TIMEOUT
+from core.llm.structured import call_structured
 from core.models.profile.schemas import Observation, QuestionAnswer
 from core.models.profile.questions import Question
+
+
+class _ObservationResponse(BaseModel):
+    observation: str
+    tendency_tags: list[str]
+
+
+class _HeadlineResponse(BaseModel):
+    headline: str
+
 
 OBSERVER_PROMPT = """\
 Observe how this model responded to a single probe.
@@ -55,9 +65,9 @@ async def generate_observations(
     qa_list: list[QuestionAnswer],
     questions: list[Question],
     observer_model: str,
+    client: AsyncOpenAI | None = None,
 ) -> list[Observation]:
     """Run the observer prompt once per question. Returns one Observation per question."""
-    client = AsyncOpenAI(api_key="ollama", base_url=OLLAMA_API_BASE_URL, timeout=TIMEOUT)
     question_map = {q.id: q for q in questions}
     observations = []
     for qa in qa_list:
@@ -73,15 +83,15 @@ async def generate_observations(
         obs_text = "[observation unavailable]"
         tags: list[str] = []
         try:
-            response = await client.chat.completions.create(
-                model=observer_model,
-                messages=[{"role": "user", "content": prompt}],
+            result = await call_structured(
+                observer_model,
+                [{"role": "user", "content": prompt}],
+                _ObservationResponse,
+                client=client,
             )
-            raw = response.choices[0].message.content or ""
-            parsed = json.loads(raw)
-            obs_text = parsed.get("observation", obs_text)
-            tags = parsed.get("tendency_tags", [])
-        except Exception:
+            obs_text = result.observation
+            tags = result.tendency_tags
+        except InstructorRetryException:
             pass
         observations.append(
             Observation(
@@ -97,20 +107,20 @@ async def generate_observations(
 async def generate_headline(
     observations: list[Observation],
     observer_model: str,
+    client: AsyncOpenAI | None = None,
 ) -> str:
     """Generate a one-sentence headline from the observations. Returns fallback on failure."""
-    client = AsyncOpenAI(api_key="ollama", base_url=OLLAMA_API_BASE_URL, timeout=TIMEOUT)
     obs_text = "\n".join(
         f"{o.question_label}: {o.observation}" for o in observations
     )
     prompt = HEADLINE_PROMPT.format(observations=obs_text)
     try:
-        response = await client.chat.completions.create(
-            model=observer_model,
-            messages=[{"role": "user", "content": prompt}],
+        result = await call_structured(
+            observer_model,
+            [{"role": "user", "content": prompt}],
+            _HeadlineResponse,
+            client=client,
         )
-        raw = response.choices[0].message.content or ""
-        parsed = json.loads(raw)
-        return parsed.get("headline", "[headline unavailable]")
-    except Exception:
+        return result.headline
+    except InstructorRetryException:
         return "[headline unavailable]"
