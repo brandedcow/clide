@@ -1,5 +1,6 @@
 // apps/cli/test/ChatApp.test.tsx
 import { render } from "ink-testing-library";
+import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../source/hooks/useTerminalWidth.js", () => ({
@@ -23,9 +24,18 @@ vi.mock("../source/services/backend.js", () => ({
 	defaultModel: "test-model",
 	fetchModelInfo: mockFetchModelInfo,
 	streamChatResponse: mockStreamChatResponse,
+	fetchModelList: vi.fn().mockResolvedValue([]),
 }));
 
 import ChatApp from "../source/ChatApp.js";
+
+function renderApp() {
+	return render(
+		<SWRConfig value={{ provider: () => new Map() }}>
+			<ChatApp />
+		</SWRConfig>,
+	);
+}
 
 async function typeAndSubmit(stdin: NodeJS.WritableStream, text: string) {
 	stdin.write(text);
@@ -41,12 +51,12 @@ describe("ChatApp", () => {
 	});
 
 	it("renders welcome banner on mount", () => {
-		const { lastFrame } = render(<ChatApp />);
+		const { lastFrame } = renderApp();
 		expect(lastFrame()).toContain("Welcome! Type a message to start.");
 	});
 
 	it("calls fetchModelInfo with defaultModel on mount", async () => {
-		render(<ChatApp />);
+		renderApp();
 		await vi.waitFor(() => {
 			expect(mockFetchModelInfo).toHaveBeenCalledWith("test-model");
 		});
@@ -62,14 +72,14 @@ describe("ChatApp", () => {
 			context_length: null,
 			size_bytes: null,
 		});
-		const { lastFrame } = render(<ChatApp />);
+		const { lastFrame } = renderApp();
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("qwen3");
 		});
 	});
 
 	it("adds user message to history on submit", async () => {
-		const { stdin, lastFrame } = render(<ChatApp />);
+		const { stdin, lastFrame } = renderApp();
 		await typeAndSubmit(stdin, "Hello");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("❯");
@@ -78,7 +88,7 @@ describe("ChatApp", () => {
 	});
 
 	it("calls streamChatResponse with the submitted input", async () => {
-		const { stdin } = render(<ChatApp />);
+		const { stdin } = renderApp();
 		await typeAndSubmit(stdin, "Test message");
 		await vi.waitFor(() => {
 			expect(mockStreamChatResponse).toHaveBeenCalledWith(
@@ -98,7 +108,7 @@ describe("ChatApp", () => {
 				onDelta("response");
 			},
 		);
-		const { stdin, lastFrame } = render(<ChatApp />);
+		const { stdin, lastFrame } = renderApp();
 		await typeAndSubmit(stdin, "Hello");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("⏺");
@@ -119,7 +129,7 @@ describe("ChatApp", () => {
 				});
 			},
 		);
-		const { stdin, lastFrame } = render(<ChatApp />);
+		const { stdin, lastFrame } = renderApp();
 		await typeAndSubmit(stdin, "Hello");
 
 		await vi.waitFor(() => {
@@ -143,7 +153,7 @@ describe("ChatApp", () => {
 				}),
 		);
 
-		const { stdin } = render(<ChatApp />);
+		const { stdin } = renderApp();
 
 		await typeAndSubmit(stdin, "First message");
 		await vi.waitFor(() => {
@@ -158,24 +168,24 @@ describe("ChatApp", () => {
 
 	it("shows error message in history when streamChatResponse rejects", async () => {
 		mockStreamChatResponse.mockRejectedValue(new Error("Connection refused"));
-		const { stdin, lastFrame } = render(<ChatApp />);
+		const { stdin, lastFrame } = renderApp();
 		await typeAndSubmit(stdin, "Hello");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("Error: Connection refused");
 		});
 	});
 
-	it("shows backend unavailable notice in banner when fetchModelInfo rejects", async () => {
+	it("shows backend error notice in banner when fetchModelInfo rejects", async () => {
 		mockFetchModelInfo.mockRejectedValue(new TypeError("fetch failed"));
-		const { lastFrame } = render(<ChatApp />);
+		const { lastFrame } = renderApp();
 		await vi.waitFor(() => {
-			expect(lastFrame()).toContain("⚠ Backend unavailable");
+			expect(lastFrame()).toContain("⚠ fetch failed");
 		});
 	});
 
 	it("shows TypeError from streamChatResponse as inline error message, not banner error", async () => {
 		mockStreamChatResponse.mockRejectedValue(new TypeError("fetch failed"));
-		const { stdin, lastFrame } = render(<ChatApp />);
+		const { stdin, lastFrame } = renderApp();
 		await typeAndSubmit(stdin, "Hello");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("Error: fetch failed");
@@ -183,7 +193,7 @@ describe("ChatApp", () => {
 	});
 
 	it("does not call streamChatResponse for empty input", async () => {
-		const { stdin } = render(<ChatApp />);
+		const { stdin } = renderApp();
 		stdin.write("\r");
 		await vi.waitFor(() => {
 			expect(mockStreamChatResponse).not.toHaveBeenCalled();
@@ -191,7 +201,7 @@ describe("ChatApp", () => {
 	});
 
 	it("does not call streamChatResponse for whitespace-only input", async () => {
-		const { stdin } = render(<ChatApp />);
+		const { stdin } = renderApp();
 		await typeAndSubmit(stdin, "   ");
 		await vi.waitFor(() => {
 			expect(mockStreamChatResponse).not.toHaveBeenCalled();

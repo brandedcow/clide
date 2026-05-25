@@ -20,7 +20,11 @@ export default function ModelPickerPanel({ state, onSelect, onCancel }: Props) {
 			)}
 			{/* Always mount Picker so useInput handles Escape even during loading/error */}
 			<Picker
-				items={state.status === "success" ? state.data.map((m) => ({ label: m })) : []}
+				items={
+					state.status === "success"
+						? state.data.map((m) => ({ label: m }))
+						: []
+				}
 				onSelect={(item) => onSelect(item.label)}
 				onCancel={onCancel}
 			/>
