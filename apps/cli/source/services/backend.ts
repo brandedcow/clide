@@ -67,10 +67,8 @@ export async function fetchModelList(): Promise<string[]> {
 		const response = await fetch(`${BACKEND_BASE_URL}/models/`, {
 			signal: controller.signal,
 		});
-		if (!response.ok) return [];
+		if (!response.ok) throw new Error(`Backend error: ${response.status}`);
 		return (await response.json()) as string[];
-	} catch {
-		return [];
 	} finally {
 		clearTimeout(timer);
 	}

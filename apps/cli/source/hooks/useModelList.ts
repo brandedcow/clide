@@ -1,25 +1,7 @@
-import { useEffect, useState } from "react";
 import { fetchModelList } from "../services/backend.js";
+import type { AsyncState } from "../types.js";
+import { useAsync } from "./useAsync.js";
 
-export function useModelList(isOpen: boolean) {
-	const [modelList, setModelList] = useState<string[]>([]);
-	const [modelListLoading, setModelListLoading] = useState(false);
-
-	useEffect(() => {
-		if (!isOpen) return;
-		let cancelled = false;
-		setModelList([]);
-		setModelListLoading(true);
-		void fetchModelList().then((list) => {
-			if (!cancelled) {
-				setModelList(list);
-				setModelListLoading(false);
-			}
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [isOpen]);
-
-	return { modelList, modelListLoading };
+export function useModelList(isOpen: boolean): AsyncState<string[]> {
+	return useAsync(isOpen ? "model-list" : null, fetchModelList);
 }

@@ -24,9 +24,7 @@ export default function ChatApp() {
 
 	const modelState = useModelInfo(model);
 	const { streaming, streamingReasoning, isLoading, submit } = useChatStream();
-	const { modelList, modelListLoading } = useModelList(
-		appMode === "model-picker",
-	);
+	const modelListState = useModelList(appMode === "model-picker");
 
 	const executeAction = useCommandActions({
 		isLoading,
@@ -97,8 +95,7 @@ export default function ChatApp() {
 			/>
 			{appMode === "model-picker" ? (
 				<ModelPickerPanel
-					modelList={modelList}
-					modelListLoading={modelListLoading}
+					state={modelListState}
 					onSelect={(m) => {
 						setModel(m);
 						setAppMode("chat");

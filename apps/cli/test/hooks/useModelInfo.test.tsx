@@ -1,5 +1,6 @@
 import { Text } from "ink";
 import { render } from "ink-testing-library";
+import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../source/hooks/useTerminalWidth.js", () => ({
@@ -45,6 +46,14 @@ function TestComponent({ model }: { model: string }) {
 	return <Text>loading</Text>;
 }
 
+function renderWithFreshCache(model: string) {
+	return render(
+		<SWRConfig value={{ provider: () => new Map() }}>
+			<TestComponent model={model} />
+		</SWRConfig>,
+	);
+}
+
 describe("useModelInfo", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -52,13 +61,13 @@ describe("useModelInfo", () => {
 
 	it("starts in loading state", () => {
 		mockFetchModelInfo.mockResolvedValue(null);
-		const { lastFrame } = render(<TestComponent model="test-model" />);
+		const { lastFrame } = renderWithFreshCache("test-model");
 		expect(lastFrame()).toContain("loading");
 	});
 
 	it("transitions to success with model data when fetchModelInfo resolves", async () => {
 		mockFetchModelInfo.mockResolvedValue(BASE_MODEL_INFO);
-		const { lastFrame } = render(<TestComponent model="test-model" />);
+		const { lastFrame } = renderWithFreshCache("test-model");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("success:qwen3");
 		});
@@ -66,7 +75,7 @@ describe("useModelInfo", () => {
 
 	it("transitions to success with null when fetchModelInfo resolves with null", async () => {
 		mockFetchModelInfo.mockResolvedValue(null);
-		const { lastFrame } = render(<TestComponent model="test-model" />);
+		const { lastFrame } = renderWithFreshCache("test-model");
 		await vi.waitFor(() => {
 			expect(lastFrame()).toContain("success:null");
 		});
@@ -74,15 +83,15 @@ describe("useModelInfo", () => {
 
 	it("transitions to error when fetchModelInfo rejects", async () => {
 		mockFetchModelInfo.mockRejectedValue(new TypeError("fetch failed"));
-		const { lastFrame } = render(<TestComponent model="test-model" />);
+		const { lastFrame } = renderWithFreshCache("test-model");
 		await vi.waitFor(() => {
-			expect(lastFrame()).toContain("error:Backend unavailable");
+			expect(lastFrame()).toContain("error:fetch failed");
 		});
 	});
 
 	it("calls fetchModelInfo with the provided model name", async () => {
 		mockFetchModelInfo.mockResolvedValue(null);
-		render(<TestComponent model="my-model" />);
+		renderWithFreshCache("my-model");
 		await vi.waitFor(() => {
 			expect(mockFetchModelInfo).toHaveBeenCalledWith("my-model");
 		});
