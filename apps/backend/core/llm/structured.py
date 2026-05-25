@@ -17,7 +17,7 @@ async def call_structured(
 ) -> T:
     if client is None:
         client = AsyncOpenAI(api_key="ollama", base_url=OLLAMA_API_BASE_URL, timeout=TIMEOUT)
-    patched = instructor.from_openai(client, mode=instructor.Mode.JSON)
+    patched = instructor.from_openai(client, mode=instructor.Mode.JSON_SCHEMA)
     return await patched.chat.completions.create(
         model=model,
         messages=messages,

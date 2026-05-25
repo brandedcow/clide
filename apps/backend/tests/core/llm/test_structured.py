@@ -50,7 +50,7 @@ async def test_call_structured_uses_provided_client():
         mock_from_openai.return_value = _make_patched_client(expected)
         await call_structured("test-model", [], _Sample, client=provided_client)
         mock_cls.assert_not_called()
-        mock_from_openai.assert_called_once_with(provided_client, mode=instructor.Mode.JSON)
+        mock_from_openai.assert_called_once_with(provided_client, mode=instructor.Mode.JSON_SCHEMA)
 
 
 @pytest.mark.asyncio
