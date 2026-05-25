@@ -8,6 +8,7 @@ type Props = {
 	onSubmit: (value: string) => void;
 	isLoading: boolean;
 	suppressSubmit: boolean;
+	completionVersion?: number;
 };
 
 export default function ChatInput({
@@ -16,6 +17,7 @@ export default function ChatInput({
 	onSubmit,
 	isLoading,
 	suppressSubmit,
+	completionVersion,
 }: Props) {
 	return (
 		<>
@@ -23,6 +25,7 @@ export default function ChatInput({
 			<Box>
 				<Text dimColor>❯ </Text>
 				<TextInput
+					key={completionVersion}
 					placeholder={isLoading ? "Waiting for reply…" : ""}
 					value={value}
 					onChange={onChange}

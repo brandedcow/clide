@@ -21,6 +21,7 @@ export default function ChatApp() {
 	const [userInput, setUserInput] = useState("");
 	const [model, setModel] = useState<string>(defaultModel);
 	const [appMode, setAppMode] = useState<"chat" | "model-picker">("chat");
+	const [completionVersion, setCompletionVersion] = useState(0);
 
 	const modelState = useModelInfo(model);
 	const { streaming, streamingReasoning, isLoading, submit } = useChatStream();
@@ -111,7 +112,10 @@ export default function ChatApp() {
 							executeAction(dispatch(item.label, []));
 						}}
 						onCancel={() => setUserInput("")}
-						onTab={(label) => setUserInput(`/${label}`)}
+						onTab={(label) => {
+							setUserInput(`/${label}`);
+							setCompletionVersion((v) => v + 1);
+						}}
 					/>
 					<ChatInput
 						value={userInput}
@@ -121,6 +125,7 @@ export default function ChatApp() {
 						}}
 						isLoading={isLoading}
 						suppressSubmit={commandItems.length > 0}
+						completionVersion={completionVersion}
 					/>
 				</Box>
 			)}
