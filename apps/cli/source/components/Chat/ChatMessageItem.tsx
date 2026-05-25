@@ -1,13 +1,9 @@
 import { Box, Text } from "ink";
 import { useEffect, useRef, useState } from "react";
+import type { ChatMessage } from "../../types.js";
 
-export type ChatMessage = {
-	id: string;
-	role: "user" | "assistant";
-	content: string;
+type Props = ChatMessage & {
 	isResponding?: boolean;
-	reasoning?: string;
-	reasoningDuration?: number;
 	streamingReasoning?: string;
 };
 
@@ -19,7 +15,7 @@ export default function ChatMessageItem({
 	reasoning,
 	reasoningDuration,
 	streamingReasoning,
-}: ChatMessage) {
+}: Props) {
 	const isUserMessage = role === "user";
 	const backgroundColor = isUserMessage ? "#363636" : undefined;
 

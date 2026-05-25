@@ -1,51 +1,71 @@
 import { randomUUID } from "node:crypto";
-import { Box, Text } from "ink";
-import TextInput from "ink-text-input";
-import { useRef, useState } from "react";
+import { Box } from "ink";
+import { useMemo, useState } from "react";
+import "./commands/builtins.js";
+import { parseInput } from "./commands/parseInput.js";
+import { dispatch, getCommands } from "./commands/registry.js";
 import ChatHistory from "./components/Chat/ChatHistory.js";
-import Divider from "./components/Divider.js";
+import ChatInput from "./components/ChatInput.js";
+import CommandPicker from "./components/CommandPicker.js";
+import ModelPickerPanel from "./components/ModelPickerPanel.js";
 import WelcomeBanner from "./components/WelcomeBanner.js";
+import { useChatStream } from "./hooks/useChatStream.js";
+import { useCommandActions } from "./hooks/useCommandActions.js";
 import { useModelInfo } from "./hooks/useModelInfo.js";
-import { defaultModel, streamChatResponse } from "./services/backend.js";
-
-type ChatMessage = {
-	id: string;
-	role: "user" | "assistant";
-	content: string;
-	reasoning?: string;
-	reasoningDuration?: number;
-};
+import { useModelList } from "./hooks/useModelList.js";
+import { defaultModel } from "./services/backend.js";
+import type { ChatMessage } from "./types.js";
 
 export default function ChatApp() {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [userInput, setUserInput] = useState("");
-	const [streaming, setStreaming] = useState<string | undefined>(undefined);
-	const [streamingReasoning, setStreamingReasoning] = useState<
-		string | undefined
-	>(undefined);
-	const [isLoading, setIsLoading] = useState(false);
-	const modelState = useModelInfo(defaultModel);
-	const streamingRef = useRef("");
-	const streamingReasoningRef = useRef("");
-	const thinkingStartTimeRef = useRef<number>(0);
+	const [model, setModel] = useState<string>(defaultModel);
+	const [appMode, setAppMode] = useState<"chat" | "model-picker">("chat");
+
+	const modelState = useModelInfo(model);
+	const { streaming, streamingReasoning, isLoading, submit } = useChatStream();
+	const { modelList, modelListLoading } = useModelList(
+		appMode === "model-picker",
+	);
+
+	const executeAction = useCommandActions({
+		isLoading,
+		setMessages,
+		setModel,
+		setAppMode,
+	});
+
+	const pickerQuery =
+		appMode === "chat" && userInput.startsWith("/") ? userInput.slice(1) : null;
+	const commandItems = useMemo(
+		() =>
+			pickerQuery !== null
+				? [...getCommands().entries()]
+						.filter(([name]) => name.startsWith(pickerQuery))
+						.map(([name, def]) => ({
+							label: name,
+							description: def.description,
+						}))
+				: [],
+		[pickerQuery],
+	);
 
 	const handleSubmit = async (value: string) => {
 		const trimmed = value.trim();
-		if (!trimmed || isLoading) {
+		if (!trimmed || isLoading) return;
+
+		const parsed = parseInput(trimmed);
+		if (parsed.type === "command") {
+			setUserInput("");
+			executeAction(dispatch(parsed.name, parsed.args));
 			return;
 		}
 
 		setUserInput("");
-		setMessages((previous) => [
-			...previous,
+		setMessages((prev) => [
+			...prev,
 			{ id: randomUUID(), role: "user", content: trimmed },
 		]);
-		setIsLoading(true);
-		streamingRef.current = "";
-		setStreaming("");
-		streamingReasoningRef.current = "";
-		setStreamingReasoning("");
-		thinkingStartTimeRef.current = Date.now();
 
 		const history = [
 			...messages.map(({ role, content }) => ({ role, content })),
@@ -53,43 +73,17 @@ export default function ChatApp() {
 		];
 
 		try {
-			await streamChatResponse(history, {
-				onDelta(delta) {
-					streamingRef.current += delta;
-					setStreaming(streamingRef.current);
-				},
-				onReasoningDelta(delta) {
-					streamingReasoningRef.current += delta;
-					setStreamingReasoning(streamingReasoningRef.current);
-				},
-			});
-			const durationMs = Date.now() - thinkingStartTimeRef.current;
-			const durationSeconds = Math.round(durationMs / 1000);
-
-			setMessages((previous) => [
-				...previous,
-				{
-					id: randomUUID(),
-					role: "assistant",
-					content: streamingRef.current,
-					reasoning: streamingReasoningRef.current || undefined,
-					reasoningDuration: durationSeconds,
-				},
+			const result = await submit(history, model);
+			setMessages((prev) => [
+				...prev,
+				{ id: randomUUID(), role: "assistant", ...result },
 			]);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			setMessages((previous) => [
-				...previous,
-				{
-					id: randomUUID(),
-					role: "assistant",
-					content: `Error: ${message}`,
-				},
+			setMessages((prev) => [
+				...prev,
+				{ id: randomUUID(), role: "assistant", content: `Error: ${message}` },
 			]);
-		} finally {
-			setStreaming(undefined);
-			setStreamingReasoning(undefined);
-			setIsLoading(false);
 		}
 	};
 
@@ -101,20 +95,38 @@ export default function ChatApp() {
 				streaming={streaming}
 				streamingReasoning={streamingReasoning}
 			/>
-
-			<Divider />
-			<Box>
-				<Text dimColor>❯ </Text>
-				<TextInput
-					placeholder={isLoading ? "Waiting for reply…" : ""}
-					value={userInput}
-					onChange={setUserInput}
-					onSubmit={(value) => {
-						void handleSubmit(value);
+			{appMode === "model-picker" ? (
+				<ModelPickerPanel
+					modelList={modelList}
+					modelListLoading={modelListLoading}
+					onSelect={(m) => {
+						setModel(m);
+						setAppMode("chat");
 					}}
+					onCancel={() => setAppMode("chat")}
 				/>
-			</Box>
-			<Divider />
+			) : (
+				<Box flexDirection="column">
+					<CommandPicker
+						items={commandItems}
+						onSelect={(item) => {
+							setUserInput("");
+							executeAction(dispatch(item.label, []));
+						}}
+						onCancel={() => setUserInput("")}
+						onTab={(label) => setUserInput(`/${label}`)}
+					/>
+					<ChatInput
+						value={userInput}
+						onChange={setUserInput}
+						onSubmit={(v) => {
+							void handleSubmit(v);
+						}}
+						isLoading={isLoading}
+						suppressSubmit={commandItems.length > 0}
+					/>
+				</Box>
+			)}
 		</Box>
 	);
 }

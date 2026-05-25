@@ -1,5 +1,5 @@
 import { Box } from "ink";
-import type { ChatMessage } from "./ChatMessageItem.js";
+import type { ChatMessage } from "../../types.js";
 import ChatMessageItem from "./ChatMessageItem.js";
 
 type ChatHistoryProps = {
