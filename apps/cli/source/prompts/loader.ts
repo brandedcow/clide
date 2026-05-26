@@ -1,14 +1,14 @@
 import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { DEFAULT_PERSONA, GUARDRAILS } from "./defaults.js";
 
 const TIERS = ["instructions", "rules", "constraints"] as const;
 type Tier = (typeof TIERS)[number];
 
-function getPromptsDir(): string {
-	if (process.env.CLIDE_PROMPTS_DIR) return process.env.CLIDE_PROMPTS_DIR;
+function getPersonasDir(): string {
 	const xdgBase = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
-	return join(xdgBase, "clide", "prompts");
+	return join(xdgBase, "clide", "prompts", "personas");
 }
 
 function parseTag(content: string, tier: Tier): string {
@@ -50,35 +50,28 @@ export function assemblePrompt(
 }
 
 export async function loadPrompts(personaName = "default"): Promise<string> {
-	const PROMPTS_DIR = getPromptsDir();
-	const coreDir = join(PROMPTS_DIR, "core");
-	const coreFiles = await readdir(coreDir)
-		.then((files) => files.filter((f) => f.endsWith(".md")).sort())
-		.catch((err: NodeJS.ErrnoException) => {
-			if (err.code === "ENOENT")
-				throw new Error(`Prompts core directory not found: "${coreDir}"`);
+	const personaFile = join(getPersonasDir(), `${personaName}.md`);
+	const personaContent = await readFile(personaFile, "utf-8").catch(
+		(err: NodeJS.ErrnoException) => {
+			if (err.code === "ENOENT") {
+				if (personaName === "default") return DEFAULT_PERSONA;
+				throw new Error(`Unknown persona: "${personaName}"`);
+			}
 			throw err;
-		});
-	const coreContents = await Promise.all(
-		coreFiles.map((f) => readFile(join(coreDir, f), "utf-8")),
+		},
 	);
 
-	const personaContent = await readFile(
-		join(PROMPTS_DIR, "personas", `${personaName}.md`),
-		"utf-8",
-	).catch((err: NodeJS.ErrnoException) => {
-		if (err.code === "ENOENT")
-			throw new Error(`Unknown persona: "${personaName}"`);
-		throw err;
-	});
-
-	return assemblePrompt(personaContent, coreContents);
+	return assemblePrompt(personaContent, [GUARDRAILS]);
 }
 
 export async function listPersonas(): Promise<string[]> {
-	const PROMPTS_DIR = getPromptsDir();
-	const personasDir = join(PROMPTS_DIR, "personas");
-	const files = await readdir(personasDir);
+	const personasDir = getPersonasDir();
+	const files = await readdir(personasDir).catch(
+		(err: NodeJS.ErrnoException) => {
+			if (err.code === "ENOENT") return [];
+			throw err;
+		},
+	);
 	return files
 		.filter((f) => f.endsWith(".md"))
 		.map((f) => f.replace(/\.md$/, ""));
