@@ -1,20 +1,20 @@
 {
-  "$schema": "https://turbo.build/schema.json",
-  "tasks": {
-    "codegen": {},
-    "build": {
-      "dependsOn": ["^build", "^codegen"],
-      "outputs": ["dist/**"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "lint": {
-      "dependsOn": ["^lint"]
-    },
-    "test": {
-      "dependsOn": ["^test"]
-    }
-  }
+	"$schema": "https://turbo.build/schema.json",
+	"tasks": {
+		"codegen": {},
+		"build": {
+			"dependsOn": ["^build", "^codegen"],
+			"outputs": ["dist/**"]
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true
+		},
+		"lint": {
+			"dependsOn": ["^lint"]
+		},
+		"test": {
+			"dependsOn": ["^test"]
+		}
+	}
 }

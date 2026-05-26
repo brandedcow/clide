@@ -1,18 +1,19 @@
 {
-  "name": "clide-monorepo",
-  "private": true,
-  "packageManager": "npm@11.6.2",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "lint": "turbo lint",
-    "test": "turbo test"
-  },
-  "devDependencies": {
-    "turbo": "latest"
-  }
+	"name": "clide-monorepo",
+	"private": true,
+	"packageManager": "npm@11.6.2",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"dev": "turbo dev",
+		"build": "turbo build",
+		"lint": "turbo lint",
+		"test": "turbo test",
+		"format": "biome check --write ."
+	},
+	"devDependencies": {
+		"turbo": "latest"
+	}
 }

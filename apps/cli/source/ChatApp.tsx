@@ -16,7 +16,11 @@ import { useModelList } from "./hooks/useModelList.js";
 import { defaultModel } from "./services/backend.js";
 import type { ChatMessage } from "./types.js";
 
-export default function ChatApp() {
+export default function ChatApp({
+	systemPrompt = "",
+}: {
+	systemPrompt?: string;
+}) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [userInput, setUserInput] = useState("");
 	const [model, setModel] = useState<string>(defaultModel);
@@ -72,7 +76,7 @@ export default function ChatApp() {
 		];
 
 		try {
-			const result = await submit(history, model);
+			const result = await submit(history, model, systemPrompt);
 			setMessages((prev) => [
 				...prev,
 				{ id: randomUUID(), role: "assistant", ...result },

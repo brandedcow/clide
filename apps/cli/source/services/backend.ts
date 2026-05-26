@@ -13,6 +13,7 @@ export type StreamChatOptions = {
 	onDelta: (delta: string) => void;
 	onReasoningDelta?: (delta: string) => void;
 	model?: string;
+	systemPrompt?: string;
 };
 
 const chatClient = new OpenAI({
@@ -25,9 +26,13 @@ export async function streamChatResponse(
 	messages: Array<{ role: "user" | "assistant"; content: string }>,
 	options: StreamChatOptions,
 ): Promise<void> {
+	const allMessages = options.systemPrompt
+		? [{ role: "system" as const, content: options.systemPrompt }, ...messages]
+		: messages;
+
 	const stream = await chatClient.chat.completions.create({
 		model: options.model ?? defaultModel,
-		messages,
+		messages: allMessages,
 		stream: true,
 	});
 	for await (const chunk of stream) {

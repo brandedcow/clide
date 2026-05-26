@@ -1,14 +1,8 @@
 #!/usr/bin/env node
-import { render } from "ink";
-import App from "./ChatApp.js";
-import ErrorBoundary from "./errors/ErrorBoundary.js";
 import { handleFatalError } from "./errors/handler.js";
+import { start } from "./startup.js";
 
 process.on("uncaughtException", handleFatalError);
 process.on("unhandledRejection", handleFatalError);
 
-render(
-	<ErrorBoundary>
-		<App />
-	</ErrorBoundary>,
-);
+start(process.argv.slice(2));

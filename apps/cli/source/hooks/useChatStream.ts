@@ -20,6 +20,7 @@ export function useChatStream() {
 	const submit = async (
 		history: Array<{ role: "user" | "assistant"; content: string }>,
 		model: string,
+		systemPrompt: string,
 	): Promise<StreamResult> => {
 		setIsLoading(true);
 		streamingRef.current = "";
@@ -30,6 +31,7 @@ export function useChatStream() {
 		try {
 			await streamChatResponse(history, {
 				model,
+				systemPrompt,
 				onDelta(delta) {
 					streamingRef.current += delta;
 					setStreaming(streamingRef.current);
